@@ -18,6 +18,11 @@ interface Picked {
   eventId: number;
   lane: Lane;
 }
+/** Onde caería o nadador: antes da rúa `gap` (rúas+1 = despois da última). */
+interface Aim {
+  heatId: number;
+  gap: number;
+}
 type Notice = { kind: 'error' | 'warn' | 'info'; text: string } | null;
 
 /** Aviso se o nadador non encaixa no grupo da serie (non impide o movemento). */
@@ -36,7 +41,12 @@ export default function SeriesPage() {
   const { data: strategies } = useApi<{ id: string; name: string }[]>('/api/heat-strategies');
   const grouping = useApi<HeatGrouping>('/api/settings/heatGrouping');
   const [strategy, setStrategy] = useState('legacy');
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPickedState] = useState<Picked | null>(null);
+  const [aim, setAim] = useState<Aim | null>(null);
+  const setPicked = (p: Picked | null) => {
+    setPickedState(p);
+    if (!p) setAim(null);
+  };
   const [notice, setNotice] = useState<Notice>(null);
 
   useEffect(() => {
@@ -81,16 +91,32 @@ export default function SeriesPage() {
     }
   };
 
-  /** Solta o nadador collido nunha serie (e rúa, se se indica). */
-  async function dropOn(h: Heat, lane?: number) {
+  /** A serie non ten rúa libre para o nadador collido (sen contar a que el mesmo deixa). */
+  const isFull = (h: Heat) =>
+    h.lanes.filter((l) => l.entryId !== picked?.entryId).length >= (edition?.lanes ?? 8);
+
+  /** Punto de inserción segundo o rato: metade superior da fila = antes, inferior = despois. */
+  function aimAt(e: React.MouseEvent<HTMLTableRowElement>, h: Heat, n: number) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const empty = !h.lanes.some((l) => l.lane === n && l.entryId !== picked?.entryId);
+    const gap = empty || e.clientY < r.top + r.height / 2 ? n : n + 1;
+    if (aim?.heatId !== h.id || aim.gap !== gap) setAim({ heatId: h.id, gap });
+  }
+
+  /** Solta o nadador collido nunha serie: no punto de inserción `gap` ou, sen el, na primeira rúa libre. */
+  async function dropOn(h: Heat, gap?: number) {
     const p = picked;
     setPicked(null);
-    if (!p || (lane != null && h.lanes.some((l) => l.lane === lane && l.entryId === p.entryId))) return;
+    if (!p) return;
     if (p.eventId !== h.eventId)
       return setNotice({ kind: 'error', text: 'Só se pode mover a unha serie da mesma proba.' });
+    if (isFull(h)) return setNotice({ kind: 'error', text: `${h.title}: a serie está completa.` });
+    // soltalo sobre o seu propio sitio non fai nada
+    if (gap != null && h.lanes.some((l) => l.entryId === p.entryId && (l.lane === gap || l.lane === gap - 1)))
+      return;
     const list = await edit('/api/heats/move', {
       method: 'POST',
-      json: { entryId: p.entryId, heatId: h.id, lane: lane ?? null },
+      json: { entryId: p.entryId, heatId: h.id, lane: gap ?? null },
     });
     const target = list?.find((x) => x.id === h.id);
     const moved = target?.lanes.find((l) => l.entryId === p.entryId);
@@ -219,100 +245,128 @@ export default function SeriesPage() {
               </button>
             </h2>
             <div className="heat-grid">
-              {evHeats.map((h) => (
-                <table
-                  key={h.id}
-                  className={`heat ${picked ? (allowed ? 'target' : 'blocked') : ''}`}
-                  aria-label={h.title}
-                  onDragOver={(e) => allowed && e.preventDefault()}
-                  onDrop={() => dropOn(h)}
-                >
-                  <thead>
-                    <tr>
-                      <th colSpan={4} className="heat-title" onClick={() => picked && dropOn(h)}>
-                        {h.title}
-                        <span className="heat-actions no-print">
-                          {!h.lanes.length && (
+              {evHeats.map((h) => {
+                const full = !!picked && allowed && isFull(h);
+                const can = allowed && !full;
+                const gapHere = aim?.heatId === h.id ? aim.gap : null;
+                const free = (n: number) =>
+                  n >= 1 &&
+                  n <= lanes.length &&
+                  !h.lanes.some((x) => x.lane === n && x.entryId !== picked?.entryId);
+                // o mesmo que fará o servidor: rúa libre no punto (ou xusto enriba) ou liña de inserción
+                const markFor = (n: number) => {
+                  if (gapHere == null) return '';
+                  if (free(gapHere)) return n === gapHere ? 'drop-here' : '';
+                  if (free(gapHere - 1)) return n === gapHere - 1 ? 'drop-here' : '';
+                  if (gapHere <= lanes.length) return n === gapHere ? 'insert-before' : '';
+                  return n === gapHere - 1 ? 'insert-after' : '';
+                };
+                return (
+                  <table
+                    key={h.id}
+                    className={`heat ${picked ? (full ? 'full' : allowed ? 'target' : 'blocked') : ''}`}
+                    aria-label={h.title}
+                    title={full ? 'Serie completa: non hai rúas libres' : undefined}
+                    onDragOver={(e) => can && e.preventDefault()}
+                    onDragLeave={(e) =>
+                      !e.currentTarget.contains(e.relatedTarget as Node) && gapHere != null && setAim(null)
+                    }
+                    onMouseLeave={() => gapHere != null && setAim(null)}
+                    onDrop={() => dropOn(h)}
+                  >
+                    <thead>
+                      <tr>
+                        <th colSpan={4} className="heat-title" onClick={() => picked && dropOn(h)}>
+                          {h.title}
+                          <span className="heat-actions no-print">
+                            {!h.lanes.length && (
+                              <button
+                                className="small danger"
+                                aria-label={`Borrar ${h.title}`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  edit(`/api/heats/${h.id}`, { method: 'DELETE' });
+                                }}
+                              >
+                                Borrar
+                              </button>
+                            )}
                             <button
-                              className="small danger"
-                              aria-label={`Borrar ${h.title}`}
+                              className="small lock"
+                              aria-label={h.locked ? `Desbloquear ${h.title}` : `Bloquear ${h.title}`}
                               onClick={(e) => {
                                 e.stopPropagation();
-                                edit(`/api/heats/${h.id}`, { method: 'DELETE' });
+                                toggleLock(h);
                               }}
                             >
-                              Borrar
+                              {h.locked ? '🔒' : '🔓'}
                             </button>
-                          )}
-                          <button
-                            className="small lock"
-                            aria-label={h.locked ? `Desbloquear ${h.title}` : `Bloquear ${h.title}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleLock(h);
+                          </span>
+                        </th>
+                      </tr>
+                      <tr>
+                        <th>Rúa</th>
+                        <th>Nome do/a nadador/a</th>
+                        <th>Ano</th>
+                        <th>Marca</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {lanes.map((n) => {
+                        const l = h.lanes.find((x) => x.lane === n);
+                        const warn = l && mismatch(h, l);
+                        const mark = markFor(n);
+                        return (
+                          <tr
+                            key={n}
+                            data-lane={n}
+                            className={[picked && can ? 'droppable' : '', mark].join(' ')}
+                            onDragOver={(e) => {
+                              if (!can) return;
+                              e.preventDefault();
+                              aimAt(e, h, n);
                             }}
-                          >
-                            {h.locked ? '🔒' : '🔓'}
-                          </button>
-                        </span>
-                      </th>
-                    </tr>
-                    <tr>
-                      <th>Rúa</th>
-                      <th>Nome do/a nadador/a</th>
-                      <th>Ano</th>
-                      <th>Marca</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lanes.map((n) => {
-                      const l = h.lanes.find((x) => x.lane === n);
-                      const warn = l && mismatch(h, l);
-                      return (
-                        <tr
-                          key={n}
-                          data-lane={n}
-                          className={picked && allowed ? 'droppable' : ''}
-                          onDragOver={(e) => allowed && e.preventDefault()}
-                          onDrop={(e) => {
-                            e.stopPropagation();
-                            dropOn(h, n);
-                          }}
-                          onClick={() => picked && dropOn(h, n)}
-                        >
-                          <td className="center">{n}</td>
-                          <td
-                            draggable={!!l}
-                            onDragStart={() =>
-                              l && setPicked({ entryId: l.entryId, eventId: h.eventId, lane: l })
-                            }
-                            onDragEnd={() => setPicked(null)}
-                            onClick={(e) => {
-                              if (!l || picked) return;
+                            onMouseMove={(e) => picked && can && aimAt(e, h, n)}
+                            onDrop={(e) => {
                               e.stopPropagation();
-                              setPicked({ entryId: l.entryId, eventId: h.eventId, lane: l });
+                              dropOn(h, gapHere ?? n);
                             }}
-                            className={[
-                              l ? 'draggable' : '',
-                              picked?.entryId === l?.entryId && l ? 'picked' : '',
-                            ].join(' ')}
-                            title={warn || undefined}
+                            onClick={() => picked && dropOn(h, gapHere ?? n)}
                           >
-                            {l?.name}
-                            {l && (
-                              <span className={`cat no-print ${warn ? 'mismatch' : ''}`}>
-                                {l.category} · {l.sex}
-                              </span>
-                            )}
-                          </td>
-                          <td className="center">{l?.birthDate?.slice(0, 4)}</td>
-                          <td className="center">{formatTime(l?.seedCs)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              ))}
+                            <td className="center">{n}</td>
+                            <td
+                              draggable={!!l}
+                              onDragStart={() =>
+                                l && setPicked({ entryId: l.entryId, eventId: h.eventId, lane: l })
+                              }
+                              onDragEnd={() => setPicked(null)}
+                              onClick={(e) => {
+                                if (!l || picked) return;
+                                e.stopPropagation();
+                                setPicked({ entryId: l.entryId, eventId: h.eventId, lane: l });
+                              }}
+                              className={[
+                                l ? 'draggable' : '',
+                                picked?.entryId === l?.entryId && l ? 'picked' : '',
+                              ].join(' ')}
+                              title={warn || undefined}
+                            >
+                              {l?.name}
+                              {l && (
+                                <span className={`cat no-print ${warn ? 'mismatch' : ''}`}>
+                                  {l.category} · {l.sex}
+                                </span>
+                              )}
+                            </td>
+                            <td className="center">{l?.birthDate?.slice(0, 4)}</td>
+                            <td className="center">{formatTime(l?.seedCs)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                );
+              })}
             </div>
           </div>
         );

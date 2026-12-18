@@ -83,8 +83,11 @@ docker compose ps           # debe quedar "healthy"
    «Eliminar» borra unha persoa (coas súas rúas e tempos) e «Eliminar todos» baleira a lista (hai que escribir BORRAR).
    «Imprimir / PDF» xera o listado INSCRITOS/AS.
 4. **Series**: escolle a agrupación («Separar por categoría» e, para cada grupo, «Mixta» ou «Por sexo») e
-   preme «Xerar series». Para axustar a man, arrastra un nome (ou tócao e toca o destino) a unha rúa ou á
-   cabeceira dunha serie da mesma proba; as series editadas quedan 🔒 bloqueadas e non cambian ao rexenerar.
+   preme «Xerar series». Para axustar a man, arrastra un nome (ou tócao e toca o destino) a unha serie da mesma
+   proba: unha liña azul marca onde entra (entre dúas rúas) ou resáltase a rúa libre; os demais desprázanse
+   cara á rúa libre máis próxima e ninguén é substituído. Na cabeceira vai á primeira rúa libre do centro cara fóra.
+   A man pódense ocupar todas as rúas da piscina; unha serie chea márcase en vermello e non admite máis.
+   As series editadas quedan 🔒 bloqueadas e non cambian ao rexenerar.
    «+ Serie baleira» engade unha serie á proba; as baleiras pódense borrar. «Imprimir táboa de saídas» xera o PDF.
 5. **Octavillas**: unha octavilla A6 por serie, 4 por folla A4 (2×2) con liñas de corte. Cada unha leva
    todas as rúas (as baleiras en gris) e un cadro por rúa para anotar o tempo (mm:ss.cc) que din os cronometradores;
@@ -127,9 +130,10 @@ importación con exceljs), `web/` (React).
 As dúas respectan a **agrupación** (axuste `heatGrouping`): sen separar por categoría hai dous grupos, Infantil e
 Adultos (Sénior + Máster + Universidade de Vigo); separando, un por categoría. Cada grupo pode ser mixto ou por sexo. «Rúas por serie» fixa cantas rúas se ocupan (do centro cara fóra:
 4,5,3,6,2,7…); por defecto, a metade da piscina en `legacy` e todas en `seeded`. As rúas da piscina están en Axustes.
-Orde dentro de cada proba: Infantil, Sénior, Máster, Universidade de Vigo; feminino antes ca masculino. Por defecto
-(sen separar, Infantil mixta, adultos por sexo) é o agrupamento do Apps Script; o grupo infantil titúlase
-«Infantil Mixta» en vez de «Menores». As series numéranse sempre de 1 a N entre todas as probas.
+Orde dentro de cada proba (recalcúlase tras cada edición): adultos Feminino (por categoría: Sénior, Máster,
+Universidade de Vigo), Masculino, Mixta; despois Infantil (Mixta, ou Feminino e Masculino) e ao final as series
+baleiras. Por defecto (sen separar, Infantil mixta, adultos por sexo) é o agrupamento do Apps Script, pero
+Infantil vai ao final e titúlase «Infantil Mixta» en vez de «Menores». As series numéranse sempre de 1 a N entre todas as probas.
 
 ## Licenza
 

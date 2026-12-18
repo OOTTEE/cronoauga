@@ -3,6 +3,7 @@ import {
   classify,
   finalTime,
   getStrategy,
+  heatRank,
   type Category,
   type Edition,
   type EventDef,
@@ -177,15 +178,32 @@ function removeEmptyHeats(db: Db) {
 }
 
 /**
- * Numeración absoluta: as series quedan 1..N seguidas na orde de celebración das probas (e, dentro
- * de cada proba, na orde que xa tiñan), sen reiniciar por proba, sexo ou categoría. O título recolle o número.
+ * Numeración absoluta: as series quedan 1..N seguidas na orde de celebración das probas e, dentro
+ * de cada proba, na orde de `heatRank` (adultos F, M, mixta; Infantil; baleiras) conservando a orde
+ * que xa tiñan dentro de cada grupo. Sen reiniciar por proba, sexo ou categoría. O título recolle o número.
  */
 function renumberHeats(db: Db) {
-  const heats = all<{ id: number; title: string }>(
+  const heats = all<{
+    id: number;
+    title: string;
+    ord: number;
+    number: number;
+    sex: HeatGroup;
+    category: Category | null;
+    empty: number;
+  }>(
     db,
-    `SELECT h.id, h.title FROM heat h JOIN event e ON e.id = h.event_id
-     WHERE e.edition_id = ? ORDER BY e.ord, h.number, h.id`,
+    `SELECT h.id, h.title, e.ord, h.number, h.sex, h.category,
+            NOT EXISTS (SELECT 1 FROM heat_lane l WHERE l.heat_id = h.id) AS empty
+     FROM heat h JOIN event e ON e.id = h.event_id
+     WHERE e.edition_id = ?`,
     getEdition(db).id,
+  ).sort(
+    (a, b) =>
+      a.ord - b.ord ||
+      heatRank({ ...a, empty: !!a.empty }) - heatRank({ ...b, empty: !!b.empty }) ||
+      a.number - b.number ||
+      a.id - b.id,
   );
   // en dous pasos por se hai restricións de unicidade sobre o número
   const set = db.prepare('UPDATE heat SET number=?, title=? WHERE id=?');
@@ -403,9 +421,12 @@ const heatOf = (db: Db, heatId: number) =>
   get<{ id: number; eventId: number }>(db, 'SELECT id, event_id AS eventId FROM heat WHERE id=?', heatId);
 
 /**
- * Move unha inscrición a (serie, rúa) da mesma proba. Se a rúa está ocupada, intercambia; sen rúa,
- * vai á primeira libre (do centro cara fóra). As series tocadas quedan bloqueadas para que rexenerar
- * non desfaga a edición manual.
+ * Move unha inscrición a unha serie da mesma proba sen substituír nunca a ninguén.
+ * - `lane` = punto de inserción: antes da rúa `lane` (rúas+1 = despois da última). Se esa rúa está
+ *   libre ocúpase; se non, os nadadores entre o punto e a rúa libre máis próxima desprázanse unha rúa.
+ * - Sen `lane`: primeira rúa libre do centro cara fóra.
+ * - Serie chea (todas as rúas da piscina): erro.
+ * As series tocadas quedan bloqueadas para que rexenerar non desfaga a edición manual, e renumérase.
  */
 export function moveEntry(db: Db, entryId: number, heatId: number, lane?: number | null) {
   tx(db, () => {
@@ -414,33 +435,38 @@ export function moveEntry(db: Db, entryId: number, heatId: number, lane?: number
     if (!target || !entry) throw new HeatEditError('Serie ou inscrición non atopada');
     if (target.eventId !== entry.eventId)
       throw new HeatEditError('Só se pode mover a unha serie da mesma proba');
-    const from = get<{ heatId: number; lane: number }>(
-      db,
-      'SELECT heat_id AS heatId, lane FROM heat_lane WHERE entry_id=?',
-      entryId,
+    const lanes = getEdition(db).lanes;
+    const from = get<{ heatId: number }>(db, 'SELECT heat_id AS heatId FROM heat_lane WHERE entry_id=?', entryId);
+    const taken = new Map(
+      all<{ lane: number; entryId: number }>(
+        db,
+        'SELECT lane, entry_id AS entryId FROM heat_lane WHERE heat_id=? AND entry_id<>?',
+        heatId,
+        entryId,
+      ).map((l) => [l.lane, l.entryId]),
     );
-    if (lane == null) {
-      const taken = new Set(
-        all<{ lane: number }>(db, 'SELECT lane FROM heat_lane WHERE heat_id=?', heatId).map((l) => l.lane),
-      );
-      lane = centerOutLanes(getEdition(db).lanes).find((n) => !taken.has(n));
-      if (lane == null) throw new HeatEditError('A serie está completa');
+    const free = Array.from({ length: lanes }, (_, i) => i + 1).filter((n) => !taken.has(n));
+    if (!free.length) throw new HeatEditError('A serie está completa');
+    db.prepare('DELETE FROM heat_lane WHERE entry_id=?').run(entryId);
+    let at: number;
+    if (lane == null) at = centerOutLanes(lanes).find((n) => !taken.has(n))!;
+    else {
+      const gap = Math.min(Math.max(1, Math.floor(lane)), lanes + 1);
+      // rúa libre máis próxima ao punto de inserción (a igual distancia, cara abaixo)
+      const dist = (f: number) => (f >= gap ? f - gap : gap - 1 - f);
+      const f = free.reduce((best, n) => (dist(n) < dist(best) ? n : best));
+      const shift = db.prepare('UPDATE heat_lane SET lane=? WHERE heat_id=? AND lane=?');
+      if (f >= gap) {
+        for (let n = f - 1; n >= gap; n--) shift.run(n + 1, heatId, n);
+        at = gap;
+      } else {
+        for (let n = f + 1; n <= gap - 1; n++) shift.run(n - 1, heatId, n);
+        at = gap - 1;
+      }
     }
-    const occupant = get<{ entryId: number }>(
-      db,
-      'SELECT entry_id AS entryId FROM heat_lane WHERE heat_id=? AND lane=?',
-      heatId,
-      lane,
-    );
-    db.prepare('DELETE FROM heat_lane WHERE entry_id IN (?, ?)').run(entryId, occupant?.entryId ?? -1);
-    db.prepare('INSERT INTO heat_lane (heat_id, lane, entry_id) VALUES (?,?,?)').run(heatId, lane, entryId);
-    if (occupant && from)
-      db.prepare('INSERT INTO heat_lane (heat_id, lane, entry_id) VALUES (?,?,?)').run(
-        from.heatId,
-        from.lane,
-        occupant.entryId,
-      );
+    db.prepare('INSERT INTO heat_lane (heat_id, lane, entry_id) VALUES (?,?,?)').run(heatId, at, entryId);
     db.prepare('UPDATE heat SET locked=1 WHERE id IN (?, ?)').run(heatId, from?.heatId ?? -1);
+    renumberHeats(db);
   });
 }
 

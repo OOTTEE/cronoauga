@@ -177,8 +177,23 @@ thead th {
 .draggable {
   cursor: grab;
 }
-tr.droppable:hover td {
+/* onde caerá o nadador: rúa baleira enteira ou liña entre rúas */
+tr.drop-here td {
   background: #e8f5e9;
+}
+tr.insert-before td {
+  box-shadow: inset 0 3px 0 #1e88e5;
+}
+tr.insert-after td {
+  box-shadow: inset 0 -3px 0 #1e88e5;
+}
+.picking .heat.full {
+  outline: 2px solid #e53935;
+  background: #ffebee;
+  cursor: not-allowed;
+}
+.picking .heat.full .heat-title {
+  color: #c62828;
 }
 .series-bar {
   position: sticky;

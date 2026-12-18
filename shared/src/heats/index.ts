@@ -52,9 +52,19 @@ export interface HeatStrategy {
   generate(entries: HeatEntry[], opts: HeatOptions): GeneratedHeat[];
 }
 
-/** Grupos configurables segundo `byCategory`, na orde de celebración: Infantil primeiro. */
+/** Grupos configurables segundo `byCategory`, na orde de celebración: Infantil ao final. */
 export function groupKeys(byCategory: boolean): GroupKey[] {
-  return byCategory ? ['Infantil', ...CATEGORIES.filter((c) => c !== 'Infantil')] : ['Infantil', 'Adultos'];
+  return byCategory ? [...CATEGORIES] : ['Adultos', 'Infantil'];
+}
+
+/**
+ * Posto dunha serie dentro da súa proba: adultos Feminino (por categoría), Masculino, Mixta;
+ * despois Infantil (Mixta ou Feminino, Masculino) e ao final as series baleiras.
+ */
+export function heatRank(h: { sex: HeatGroup; category: Category | null; empty?: boolean }): number {
+  if (h.empty) return 1000;
+  if (h.category === 'Infantil') return 100 + (h.sex === 'M' ? 1 : 0);
+  return { F: 0, M: 10, X: 20 }[h.sex] + (h.category ? CATEGORIES.indexOf(h.category) : 0);
 }
 
 interface Group {
@@ -64,7 +74,7 @@ interface Group {
   match: (e: HeatEntry) => boolean;
 }
 
-/** Grupos de series dunha proba, en orde: Infantil, resto de categorías; feminino antes ca masculino. */
+/** Grupos de series dunha proba, na orde de `heatRank`. */
 export function heatGroups(grouping: HeatGrouping = DEFAULT_HEAT_GROUPING): Group[] {
   const out: Group[] = [];
   for (const key of groupKeys(grouping.byCategory)) {
@@ -82,7 +92,7 @@ export function heatGroups(grouping: HeatGrouping = DEFAULT_HEAT_GROUPING): Grou
           match: (e) => inKey(e) && e.sex === sex,
         });
   }
-  return out;
+  return out.sort((a, b) => heatRank(a) - heatRank(b));
 }
 
 /** Rúas por serie: o configurado (entre 1 e as da piscina) ou o valor por defecto da estratexia. */
@@ -190,11 +200,12 @@ const compareInscriptions = (a: { mark: Mark }, b: { mark: Mark }) => {
 
 /**
  * Porta do Apps Script orixinal (organizeRaces/makeRaces/editSheet), cos grupos configurables
- * (por defecto os do orixinal: Menores mixtos, feminino e masculino):
+ * (por defecto os do orixinal: feminino, masculino e Menores mixtos):
  * - ocúpase a metade da piscina (8 rúas -> 4, na orde 4,5,3,6) e a mellor marca vai á rúa 4;
  * - os máis lentos e sen marca primeiro; a serie sobrante pequena reequilíbrase coa seguinte;
  * - numeración correlativa entre todas as probas ("Serie N: 50m Bolboreta Feminino").
- * Diferenza consciente: o orixinal saltaba a primeira serie feminina se nunha proba non había menores.
+ * Diferenzas conscientes: Infantil vai ao final da proba (o orixinal poñíaa primeiro) e non se salta
+ * a primeira serie feminina cando nunha proba non hai menores.
  */
 export const legacyStrategy: HeatStrategy = {
   id: 'legacy',

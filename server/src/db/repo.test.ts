@@ -68,14 +68,22 @@ describe('repo', () => {
     ]);
   });
 
-  it('mover a unha rúa ocupada intercambia os nadadores', () => {
-    const db = seeded(2);
-    repo.generateHeats(db, 'seeded');
-    const [{ id, lanes }] = repo.listHeats(db);
-    repo.moveEntry(db, lanes[0].entryId, id, lanes[1].lane);
-    const after = repo.listHeats(db)[0].lanes;
-    expect(after.find((l) => l.lane === lanes[1].lane)?.entryId).toBe(lanes[0].entryId);
-    expect(after.find((l) => l.lane === lanes[0].lane)?.entryId).toBe(lanes[1].entryId);
+  it('mover a unha rúa ocupada insire sen substituír, desprazando cara á rúa libre máis próxima', () => {
+    const db = seeded(6);
+    repo.generateHeats(db, 'legacy'); // dúas series de 3 nas rúas 3, 4, 5
+    const [a, b] = repo.listHeats(db);
+    const moved = a.lanes[0].entryId;
+    repo.moveEntry(db, moved, b.id, 4); // entre as rúas 3 e 4; a libre máis próxima é a 2
+    const lanesOf = (h: repo.HeatView) => Object.fromEntries(h.lanes.map((l) => [l.lane, l.entryId]));
+    const before = lanesOf(b);
+    expect(lanesOf(repo.listHeats(db)[1])).toEqual({ 2: before[3], 3: moved, 4: before[4], 5: before[5] });
+  });
+
+  it('non deixa mover a unha serie chea (todas as rúas da piscina)', () => {
+    const db = seeded(9);
+    repo.generateHeats(db, 'seeded'); // 8 + 1
+    const [one, full] = repo.listHeats(db);
+    expect(() => repo.moveEntry(db, one.lanes[0].entryId, full.id, 1)).toThrow('A serie está completa');
   });
 
   it('mover a unha serie sen indicar rúa ocupa a primeira libre e bloquea as series tocadas', () => {
@@ -105,6 +113,25 @@ describe('repo', () => {
     expect(() => repo.deleteHeat(db, full.id)).toThrow(repo.HeatEditError);
     repo.deleteHeat(db, empty.id);
     expect(repo.listHeats(db)).toHaveLength(1);
+  });
+
+  it('ao editar reordena cada proba: adultos, infantil e baleiras ao final', () => {
+    const db = openDb(':memory:');
+    repo.upsertSwimmers(db, [
+      swimmer('A', ['50m Libres']),
+      swimmer('B', ['50m Libres'], { sex: 'M' }),
+      swimmer('C', ['50m Libres'], { birthDate: '2016-01-01' }),
+    ]);
+    repo.generateHeats(db, 'legacy');
+    repo.createHeat(db, repo.listEvents(db)[3].id);
+    const males = repo.listHeats(db).find((h) => h.sex === 'M')!;
+    repo.moveEntry(db, males.lanes[0].entryId, repo.listHeats(db)[3].id);
+    expect(repo.listHeats(db).map((h) => h.title)).toEqual([
+      'Serie 1: 50m Libres Feminino',
+      'Serie 2: 50m Libres',
+      'Serie 3: 50m Libres Infantil Mixta',
+      'Serie 4: 50m Libres Masculino',
+    ]);
   });
 
   it('gardar lecturas calcula o resultado coa regra', () => {

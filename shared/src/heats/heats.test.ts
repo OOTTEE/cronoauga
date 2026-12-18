@@ -67,7 +67,7 @@ describe('legacyStrategy (Apps Script orixinal)', () => {
     ]);
   });
 
-  it('numera seguido entre probas (infantil, feminino, masculino) saltando as bloqueadas', () => {
+  it('numera seguido entre probas (feminino, masculino, infantil) saltando as bloqueadas', () => {
     const heats = legacyStrategy.generate(
       [e(1, 2, 'F'), e(2, 1, 'M'), e(3, 1, 'F'), e(4, 1, 'M', 'Infantil')],
       {
@@ -76,23 +76,23 @@ describe('legacyStrategy (Apps Script orixinal)', () => {
       },
     );
     expect(heats.map((h) => h.title)).toEqual([
-      'Serie 1: Proba 1 Infantil Mixta',
-      'Serie 3: Proba 1 Feminino',
-      'Serie 4: Proba 1 Masculino',
+      'Serie 1: Proba 1 Feminino',
+      'Serie 3: Proba 1 Masculino',
+      'Serie 4: Proba 1 Infantil Mixta',
       'Serie 5: Proba 2 Feminino',
     ]);
   });
 
-  it('separa por categoría e fai mixtas as categorías indicadas', () => {
+  it('separa por categoría (primeiro por sexo) e fai mixtas as categorías indicadas', () => {
     const heats = legacyStrategy.generate(
       [e(1, 1, 'F', 'Máster'), e(2, 1, 'M', 'Máster'), e(3, 1, 'F'), e(4, 1, 'M'), e(5, 1, 'F', 'Infantil')],
       { lanes: 8, grouping: { byCategory: true, mixed: { Máster: true } } },
     );
     expect(heats.map((h) => [h.title, h.sex, h.category])).toEqual([
-      ['Serie 1: Proba 1 Infantil Feminino', 'F', 'Infantil'],
-      ['Serie 2: Proba 1 Sénior Feminino', 'F', 'Sénior'],
-      ['Serie 3: Proba 1 Sénior Masculino', 'M', 'Sénior'],
-      ['Serie 4: Proba 1 Máster Mixta', 'X', 'Máster'],
+      ['Serie 1: Proba 1 Sénior Feminino', 'F', 'Sénior'],
+      ['Serie 2: Proba 1 Sénior Masculino', 'M', 'Sénior'],
+      ['Serie 3: Proba 1 Máster Mixta', 'X', 'Máster'],
+      ['Serie 4: Proba 1 Infantil Feminino', 'F', 'Infantil'],
     ]);
   });
 });
