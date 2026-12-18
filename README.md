@@ -85,3 +85,7 @@ Adultos (Sénior + Máster + Universidade de Vigo); separando, un por categoría
 Orde dentro de cada proba: Infantil, Sénior, Máster, Universidade de Vigo; feminino antes ca masculino. Por defecto
 (sen separar, Infantil mixta, adultos por sexo) é o agrupamento do Apps Script; o grupo infantil titúlase
 «Infantil Mixta» en vez de «Menores». As series numéranse sempre de 1 a N entre todas as probas.
+
+## Licenza
+
+[MIT](LICENSE)
