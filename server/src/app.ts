@@ -54,8 +54,9 @@ function parseSwimmer(
   };
 }
 
-export function buildApp(db: Db, opts: { auth?: AuthConfig | null } = {}) {
-  const app = Fastify({ bodyLimit: 20 * 1024 * 1024 });
+export function buildApp(db: Db, opts: { auth?: AuthConfig | null; trustProxy?: boolean } = {}) {
+  // trustProxy: detrás dun proxy inverso, usar X-Forwarded-For/Proto (IP real e HTTPS para a cookie Secure).
+  const app = Fastify({ bodyLimit: 20 * 1024 * 1024, trustProxy: opts.trustProxy ?? false });
   registerAuth(app, opts.auth ?? null); // antes das rutas: o hook protexe /api/*
   app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
 
@@ -73,6 +74,7 @@ export function buildApp(db: Db, opts: { auth?: AuthConfig | null } = {}) {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
       Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no', // nginx: non agrupar os eventos
     });
     reply.raw.write('retry: 2000\n\n');
     clients.add(reply);

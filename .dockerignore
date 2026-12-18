@@ -1,0 +1,15 @@
+# Só entra na imaxe o que copia o Dockerfile; isto evita mandar ao build datos e segredos.
+**/node_modules
+**/dist
+data
+.env
+.env.*
+!.env.example
+.git
+*.xlsx
+fixtures
+e2e
+test-results
+playwright-report
+**/*.test.ts
+*.tmp.*

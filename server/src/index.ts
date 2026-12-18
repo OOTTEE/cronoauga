@@ -28,5 +28,8 @@ try {
 if (!auth) console.warn('Sen AUTH_USER/AUTH_PASSWORD: app sen login (só para uso local).');
 else if (!process.env.AUTH_SECRET) console.warn('Aviso: sen AUTH_SECRET as sesións pérdense ao reiniciar.');
 
-const app = buildApp(openDb(dbPath), { auth });
-app.listen({ port, host: '127.0.0.1' }).then(() => console.log(`Cronoauga en http://localhost:${port}`));
+const flag = (v?: string) => v === '1' || v === 'true';
+// HOST=0.0.0.0 para aceptar conexións de fóra (contedor); por defecto só desde este equipo.
+const host = process.env.HOST || '127.0.0.1';
+const app = buildApp(openDb(dbPath), { auth, trustProxy: flag(process.env.TRUST_PROXY) });
+app.listen({ port, host }).then(() => console.log(`Cronoauga en http://${host}:${port}`));

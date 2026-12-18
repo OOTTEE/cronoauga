@@ -1,0 +1,24 @@
+# Despregue: cp .env.example .env (e enche os valores) && docker compose up -d
+services:
+  cronoauga:
+    build: .
+    image: cronoauga:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Fixos no contedor (sobrescriben .env).
+      HOST: 0.0.0.0
+      PORT: 3000
+      DB_PATH: /data/cronoauga.sqlite
+      AUTH_REQUIRED: '1'
+      # Detrás do proxy inverso: IP real e HTTPS desde X-Forwarded-*. Quítao se expós o porto directamente.
+      TRUST_PROXY: '1'
+    ports:
+      # Só localhost: publícase a través do proxy inverso con HTTPS.
+      # Para probar sen proxy desde outra máquina: "3000:3000".
+      - '127.0.0.1:3000:3000'
+    volumes:
+      - cronoauga-data:/data
+
+volumes:
+  cronoauga-data:

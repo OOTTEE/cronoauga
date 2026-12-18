@@ -41,6 +41,36 @@ sube a git) e enche os valores; o servidor leo ao arrancar. As variables do cont
 Tras 5 intentos fallidos nun minuto desde a mesma IP, o login rexeita os seguintes durante un minuto. «Saír» pecha a
 sesión. Publicada en Internet, sempre detrás de HTTPS (a cookie márcase `Secure` cando a petición chega por HTTPS).
 
+## Despregue nun servidor (Docker)
+
+Require Docker con Compose (ou Podman con podman-compose).
+
+```bash
+git clone git@github.com:OOTTEE/cronoauga.git && cd cronoauga
+cp .env.example .env        # enche AUTH_USER, AUTH_PASSWORD e AUTH_SECRET (openssl rand -hex 32)
+docker compose up -d --build
+docker compose ps           # debe quedar "healthy"
+```
+
+- A imaxe corre como usuario sen privilexios e non arranca sen `AUTH_USER`/`AUTH_PASSWORD` (`AUTH_REQUIRED=1`).
+- Os datos van no volume `cronoauga-data` (`/data/cronoauga.sqlite`): sobreviven a `down`/`up` e ás actualizacións.
+- O porto publícase só en `127.0.0.1:3000`. Para abrila a Internet ponse diante un proxy inverso con HTTPS;
+  `TRUST_PROXY=1` (xa no compose) fai que a app vexa a IP real e o HTTPS (cookie `Secure`). Exemplo con Caddy
+  (certificado de Let's Encrypt automático):
+
+  ```
+  cronoauga.example.org {
+  	reverse_proxy 127.0.0.1:3000
+  }
+  ```
+
+  Con nginx, ademais de `proxy_pass`, envía `X-Forwarded-For` e `X-Forwarded-Proto`; a pantalla de exposición
+  usa eventos en directo (SSE) e a app xa manda `X-Accel-Buffering: no` para que nginx non os agrupe.
+
+- **Actualizar**: `git pull && docker compose up -d --build`.
+- **Copias**: desde a app (Axustes → «Descargar copia»), ou copiando o volume coa app parada:
+  `docker compose stop && docker compose cp cronoauga:/data ./copia-data && docker compose start`.
+
 ## Uso o día da proba
 
 1. **Axustes**: nome e data da edición (a data decide quen é menor → categoría _Infantil_, fóra de concurso), ano de corte Sénior/Máster
