@@ -31,7 +31,7 @@ export default function InscritosPage() {
   }
 
   async function remove(s: Swimmer) {
-    if (!confirm(`Eliminar a ${s.name}? Bórranse tamén as súas inscricións, rúas nas series e tempos.`))
+    if (!confirm(`Eliminar a ${s.name}? Bórranse tamén as súas inscricións, estaxes nas series e tempos.`))
       return;
     await api(`/api/swimmers/${s.id}`, { method: 'DELETE' });
     swimmers.reload();

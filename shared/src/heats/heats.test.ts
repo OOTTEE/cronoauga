@@ -13,7 +13,7 @@ const entries = (n: number, seed: (i: number) => number | null): HeatEntry[] =>
   }));
 
 describe('seededStrategy', () => {
-  it('fai series de 8 coa máis rápida ao final e a mellor marca na rúa central', () => {
+  it('fai series de 8 coa máis rápida ao final e a mellor marca na estaxe central', () => {
     const heats = seededStrategy.generate(
       entries(10, (i) => 3000 + i * 100),
       { lanes: 8 },
@@ -43,7 +43,7 @@ describe('seededStrategy', () => {
 });
 
 describe('legacyStrategy (Apps Script orixinal)', () => {
-  it('ocupa as 4 rúas centrais, reequilibra a serie sobrante e deixa sen marca na primeira', () => {
+  it('ocupa as 4 estaxes centrais, reequilibra a serie sobrante e deixa sen marca na primeira', () => {
     const heats = legacyStrategy.generate(
       entries(5, (i) => (i === 4 ? null : 3000 + i * 100)),
       { lanes: 8 },
@@ -97,8 +97,8 @@ describe('legacyStrategy (Apps Script orixinal)', () => {
   });
 });
 
-describe('rúas por serie', () => {
-  it('usa o número de rúas configurado, do centro cara fóra', () => {
+describe('estaxes por serie', () => {
+  it('usa o número de estaxes configurado, do centro cara fóra', () => {
     const heats = legacyStrategy.generate(
       entries(6, (i) => 3000 + i),
       { lanes: 8, grouping: { byCategory: false, mixed: {}, lanesPerHeat: 6 } },

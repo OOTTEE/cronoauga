@@ -82,7 +82,7 @@ export default function AxustesPage() {
           />
         </label>
         <label>
-          Rúas da piscina
+          Estaxes da piscina
           <input
             type="number"
             min={1}
@@ -95,7 +95,7 @@ export default function AxustesPage() {
       <fieldset>
         <legend>Cronometraxe</legend>
         <label>
-          Cronometradores por rúa
+          Cronometradores por estaxe
           <input
             type="number"
             min={1}

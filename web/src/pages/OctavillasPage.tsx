@@ -1,10 +1,31 @@
 import { useEffect, useState } from 'react';
-import { formatTime, type Edition, type EventDef, type TimingSheetConfig } from '@auga/shared';
+import { type Edition, type EventDef, type TimingSheetConfig } from '@auga/shared';
 import { api, useApi } from '../api.ts';
 import { PrintButton } from '../components/PrintButton.tsx';
 import type { Heat } from '../types.ts';
 
-const PER_PAGE = 4; // 4 octavillas A6 por folla A4 (2×2)
+/** 8 octavillas A7 apaisadas (105×74,25 mm) por folla A4: 2 columnas × 4 filas. */
+const PER_PAGE = 8;
+
+interface Slip {
+  heat: Heat;
+  eventName: string;
+  lane: number;
+}
+
+/**
+ * Unha octavilla por serie e estaxe, ordenadas por estaxe e despois por serie. Cada estaxe empeza
+ * folla nova: ao recortar, cada montón é dunha soa estaxe e entrégase ao seu cronometrador.
+ */
+function slipPages(heats: Heat[], events: EventDef[], lanes: number): Slip[][] {
+  const name = new Map(events.map((e) => [e.id, e.name]));
+  const pages: Slip[][] = [];
+  for (let lane = 1; lane <= lanes; lane++) {
+    const slips = heats.map((heat) => ({ heat, lane, eventName: name.get(heat.eventId) ?? '' }));
+    for (let i = 0; i < slips.length; i += PER_PAGE) pages.push(slips.slice(i, i + PER_PAGE));
+  }
+  return pages;
+}
 
 export default function OctavillasPage() {
   const { data: heats } = useApi<Heat[]>('/api/heats');
@@ -16,7 +37,7 @@ export default function OctavillasPage() {
   const [status, setStatus] = useState('');
   useEffect(() => setCfg(saved), [saved]);
 
-  // A4 sen marxes: as liñas de corte caen xusto nos bordos das A6.
+  // A4 sen marxes: as liñas de corte caen xusto nos bordos das A7.
   useEffect(() => {
     const style = document.createElement('style');
     style.textContent = '@page { size: A4 portrait; margin: 0; }';
@@ -33,9 +54,8 @@ export default function OctavillasPage() {
     setTimeout(() => setStatus(''), 2000);
   };
   const list = (heats ?? []).filter((h) => !eventId || h.eventId === eventId);
-  const pages: Heat[][] = [];
-  for (let i = 0; i < list.length; i += PER_PAGE) pages.push(list.slice(i, i + PER_PAGE));
   const lanes = edition?.lanes ?? 8;
+  const pages = slipPages(list, events ?? [], lanes);
 
   return (
     <section>
@@ -51,14 +71,6 @@ export default function OctavillasPage() {
               </option>
             ))}
           </select>
-        </label>
-        <label>
-          <input type="checkbox" checked={cfg.showYear} onChange={(e) => set('showYear', e.target.checked)} />{' '}
-          Ano de nacemento
-        </label>
-        <label>
-          <input type="checkbox" checked={cfg.showSeed} onChange={(e) => set('showSeed', e.target.checked)} />{' '}
-          Marca de inscrición
         </label>
         <label>
           <input type="checkbox" checked={cfg.cutLines} onChange={(e) => set('cutLines', e.target.checked)} />{' '}
@@ -84,15 +96,16 @@ export default function OctavillasPage() {
         <PrintButton />
       </div>
       <p className="hint no-print">
-        {list.length} octavillas A6 en {pages.length} follas A4 (2×2). Imprime a tamaño real (100 %, sen
-        «axustar á páxina») e recorta polas liñas.
+        {list.length * lanes} octavillas A7 (unha por serie e estaxe) en {pages.length} follas A4 (2×4),
+        ordenadas por estaxe e despois por serie; cada estaxe empeza folla nova. Imprime a tamaño real (100 %,
+        sen «axustar á páxina»), recorta polas liñas e entrega cada montón ao cronometrador da súa estaxe.
       </p>
       {!list.length && <p className="no-print">Non hai series. Xéraas primeiro en «Series».</p>}
       {pages.map((page, i) => (
-        <div key={i} className={`sheet-page ${cfg.cutLines ? 'cut' : ''}`}>
+        <div key={i} className="sheet-page a7">
           {Array.from({ length: PER_PAGE }, (_, k) =>
             page[k] ? (
-              <TimingSheet key={page[k].id} heat={page[k]} cfg={cfg} lanes={lanes} />
+              <TimingSlip key={`${page[k].heat.id}-${page[k].lane}`} slip={page[k]} cfg={cfg} />
             ) : (
               <div key={`empty-${k}`} className="octavilla empty" />
             ),
@@ -100,7 +113,9 @@ export default function OctavillasPage() {
           {cfg.cutLines && (
             <>
               <span className="cut-v" aria-hidden />
-              <span className="cut-h" aria-hidden />
+              {[1, 2, 3].map((r) => (
+                <span key={r} className="cut-h" style={{ top: `${r * 74.25}mm` }} aria-hidden />
+              ))}
             </>
           )}
         </div>
@@ -109,52 +124,42 @@ export default function OctavillasPage() {
   );
 }
 
-/** Octavilla A6 dunha serie: todas as rúas (ocupadas ou baleiras) cun cadro para anotar o tempo. */
-export function TimingSheet({ heat, cfg, lanes }: { heat: Heat; cfg: TimingSheetConfig; lanes: number }) {
+/** Octavilla A7 dunha estaxe nunha serie: proba, serie, estaxe, nadador/a e cadro para o tempo. */
+function TimingSlip({ slip: { heat, eventName, lane }, cfg }: { slip: Slip; cfg: TimingSheetConfig }) {
+  const swimmer = heat.lanes.find((l) => l.lane === lane);
   return (
     <div className="octavilla">
-      <header>
-        {cfg.logoUrl && <img src={cfg.logoUrl} alt="" className="logo" />}
-        {cfg.header && <span className="octavilla-header">{cfg.header}</span>}
-        <strong className="octavilla-title">{heat.title}</strong>
-      </header>
-      <table>
-        <thead>
-          <tr>
-            <th className="col-lane">Rúa</th>
-            <th>Nadador/a</th>
-            {cfg.showSeed && <th className="col-seed">Insc.</th>}
-            <th className="col-time">Tempo</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: lanes }, (_, i) => {
-            const l = heat.lanes.find((x) => x.lane === i + 1);
-            return (
-              <tr key={i} className={l ? '' : 'vacant'}>
-                <td className="col-lane">{i + 1}</td>
-                <td className="col-name">
-                  {l ? (
-                    <>
-                      {l.name}
-                      {cfg.showYear && l.birthDate && <small> ({l.birthDate.slice(0, 4)})</small>}
-                    </>
-                  ) : (
-                    <span className="vacant-label">baleira</span>
-                  )}
-                </td>
-                {cfg.showSeed && <td className="col-seed">{formatTime(l?.seedCs)}</td>}
-                <td className="col-time">
-                  <div className="time-box">
-                    <i />:<i />.<i />
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <footer>Anotou: ______________________</footer>
+      {(cfg.logoUrl || cfg.header) && (
+        <header>
+          {cfg.logoUrl && <img src={cfg.logoUrl} alt="" className="logo" />}
+          {cfg.header && <span className="octavilla-header">{cfg.header}</span>}
+        </header>
+      )}
+      <div className="slip-head">
+        <div className="slip-event">
+          <span className="slip-label">Proba</span>
+          <strong>{eventName}</strong>
+        </div>
+        <div className="slip-num">
+          <span className="slip-label">Serie</span>
+          <strong>{heat.number}</strong>
+        </div>
+        <div className="slip-num slip-lane">
+          <span className="slip-label">Estaxe</span>
+          <strong>{lane}</strong>
+        </div>
+      </div>
+      <div className="slip-row">
+        <span className="slip-label">Nadador/a</span>
+        {/* baleira: liña para escribir a man */}
+        <span className="slip-name">{swimmer?.name ?? ''}</span>
+      </div>
+      <div className="slip-row">
+        <span className="slip-label">Tempo</span>
+        <div className="time-box">
+          <i />:<i />.<i />
+        </div>
+      </div>
     </div>
   );
 }

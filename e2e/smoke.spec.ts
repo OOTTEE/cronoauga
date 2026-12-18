@@ -46,7 +46,7 @@ test('fluxo do día da proba: importar → series → octavillas → tempos → 
   // 5. Tempos só co teclado
   await page.getByRole('link', { name: '5. Tempos' }).click();
   await page.getByRole('button', { name: /Serie 2: Feminino/ }).click();
-  const first = page.getByLabel('Rúa 4 crono 1');
+  const first = page.getByLabel('Estaxe 4 crono 1');
   await first.click();
   for (const t of ['35.10', '35,30', '3520']) {
     await page.keyboard.type(t);

@@ -31,7 +31,7 @@ export interface GeneratedHeat {
 export interface HeatGrouping {
   byCategory: boolean;
   mixed: Partial<Record<GroupKey, boolean>>;
-  /** Rúas ocupadas en cada serie (do centro cara fóra); sen valor, o da estratexia. */
+  /** Estaxes ocupadas en cada serie (do centro cara fóra); sen valor, o da estratexia. */
   lanesPerHeat?: number | null;
 }
 export type GroupKey = Category | 'Adultos';
@@ -95,7 +95,7 @@ export function heatGroups(grouping: HeatGrouping = DEFAULT_HEAT_GROUPING): Grou
   return out.sort((a, b) => heatRank(a) - heatRank(b));
 }
 
-/** Rúas por serie: o configurado (entre 1 e as da piscina) ou o valor por defecto da estratexia. */
+/** Estaxes por serie: o configurado (entre 1 e as da piscina) ou o valor por defecto da estratexia. */
 function perHeat(grouping: HeatGrouping | undefined, lanes: number, def: number) {
   const n = grouping?.lanesPerHeat;
   return n ? Math.min(Math.max(1, Math.floor(n)), lanes) : def;
@@ -129,7 +129,7 @@ function eachGroup(
   }
 }
 
-/** Orde de rúas do centro cara fóra: 8 -> [4,5,3,6,2,7,1,8]. */
+/** Orde de estaxes do centro cara fóra: 8 -> [4,5,3,6,2,7,1,8]. */
 export function centerOutLanes(lanes: number): number[] {
   const mid = Math.ceil(lanes / 2);
   const order = [mid];
@@ -182,7 +182,7 @@ function legacyRaceSizes(total: number, perRace: number): number[] {
     pending -= perRace;
   }
   sizes.unshift(pending);
-  // a primeira serie non pode ter menos da metade das rúas: xúntase coa seguinte e repártese
+  // a primeira serie non pode ter menos da metade das estaxes: xúntase coa seguinte e repártese
   if (total > perRace && pending <= Math.floor(perRace / 2)) {
     sizes[0] = Math.floor((pending + perRace) / 2);
     sizes[1] = Math.ceil((pending + perRace) / 2);
@@ -201,7 +201,7 @@ const compareInscriptions = (a: { mark: Mark }, b: { mark: Mark }) => {
 /**
  * Porta do Apps Script orixinal (organizeRaces/makeRaces/editSheet), cos grupos configurables
  * (por defecto os do orixinal: feminino, masculino e Menores mixtos):
- * - ocúpase a metade da piscina (8 rúas -> 4, na orde 4,5,3,6) e a mellor marca vai á rúa 4;
+ * - ocúpase a metade da piscina (8 estaxes -> 4, na orde 4,5,3,6) e a mellor marca vai á estaxe 4;
  * - os máis lentos e sen marca primeiro; a serie sobrante pequena reequilíbrase coa seguinte;
  * - numeración correlativa entre todas as probas ("Serie N: 50m Bolboreta Feminino").
  * Diferenzas conscientes: Infantil vai ao final da proba (o orixinal poñíaa primeiro) e non se salta
@@ -209,7 +209,7 @@ const compareInscriptions = (a: { mark: Mark }, b: { mark: Mark }) => {
  */
 export const legacyStrategy: HeatStrategy = {
   id: 'legacy',
-  name: 'Apps Script orixinal (rúas centrais)',
+  name: 'Apps Script orixinal (estaxes centrais)',
   generate(entries, { lanes, grouping, usedNumbers }) {
     const perRace = perHeat(grouping, lanes, Math.floor(lanes / 2));
     const laneOrder = centerOutLanes(lanes).slice(0, perRace);

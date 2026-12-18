@@ -289,7 +289,7 @@ export function updateSwimmer(db: Db, id: number, p: Partial<SwimmerInput> & { o
     db.prepare('UPDATE swimmer SET out_of_competition=? WHERE id=?').run(+p.outOfCompetition, id);
 }
 
-/** Borra o nadador coas súas inscricións, rúas e tempos; as series que quedan baleiras tamén. */
+/** Borra o nadador coas súas inscricións, estaxes e tempos; as series que quedan baleiras tamén. */
 export function deleteSwimmer(db: Db, id: number) {
   tx(db, () => {
     db.prepare('DELETE FROM swimmer WHERE id=?').run(id);
@@ -422,10 +422,10 @@ const heatOf = (db: Db, heatId: number) =>
 
 /**
  * Move unha inscrición a unha serie da mesma proba sen substituír nunca a ninguén.
- * - `lane` = punto de inserción: antes da rúa `lane` (rúas+1 = despois da última). Se esa rúa está
- *   libre ocúpase; se non, os nadadores entre o punto e a rúa libre máis próxima desprázanse unha rúa.
- * - Sen `lane`: primeira rúa libre do centro cara fóra.
- * - Serie chea (todas as rúas da piscina): erro.
+ * - `lane` = punto de inserción: antes da estaxe `lane` (estaxes+1 = despois da última). Se esa estaxe está
+ *   libre ocúpase; se non, os nadadores entre o punto e a estaxe libre máis próxima desprázanse unha estaxe.
+ * - Sen `lane`: primeira estaxe libre do centro cara fóra.
+ * - Serie chea (todas as estaxes da piscina): erro.
  * As series tocadas quedan bloqueadas para que rexenerar non desfaga a edición manual, e renumérase.
  */
 export function moveEntry(db: Db, entryId: number, heatId: number, lane?: number | null) {
@@ -452,7 +452,7 @@ export function moveEntry(db: Db, entryId: number, heatId: number, lane?: number
     if (lane == null) at = centerOutLanes(lanes).find((n) => !taken.has(n))!;
     else {
       const gap = Math.min(Math.max(1, Math.floor(lane)), lanes + 1);
-      // rúa libre máis próxima ao punto de inserción (a igual distancia, cara abaixo)
+      // estaxe libre máis próxima ao punto de inserción (a igual distancia, cara abaixo)
       const dist = (f: number) => (f >= gap ? f - gap : gap - 1 - f);
       const f = free.reduce((best, n) => (dist(n) < dist(best) ? n : best));
       const shift = db.prepare('UPDATE heat_lane SET lane=? WHERE heat_id=? AND lane=?');

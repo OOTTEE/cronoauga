@@ -134,7 +134,7 @@ export default function TemposPage() {
             <table className="timing">
               <thead>
                 <tr>
-                  <th>Rúa</th>
+                  <th>Estaxe</th>
                   <th>Nome</th>
                   {Array.from({ length: timers }, (_, i) => (
                     <th key={i}>Crono {i + 1}</th>
@@ -156,7 +156,7 @@ export default function TemposPage() {
                         <td key={i}>
                           <input
                             className="time"
-                            aria-label={`Rúa ${l.lane} crono ${i + 1}`}
+                            aria-label={`Estaxe ${l.lane} crono ${i + 1}`}
                             value={r}
                             onChange={(e) =>
                               update(l.entryId, {
@@ -171,7 +171,7 @@ export default function TemposPage() {
                       <td>
                         <input
                           className="time manual"
-                          aria-label={`Rúa ${l.lane} manual`}
+                          aria-label={`Estaxe ${l.lane} manual`}
                           value={d.manual}
                           onChange={(e) => update(l.entryId, { manual: e.target.value })}
                           onBlur={() => save(l.entryId)}

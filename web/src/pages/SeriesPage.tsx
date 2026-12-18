@@ -18,7 +18,7 @@ interface Picked {
   eventId: number;
   lane: Lane;
 }
-/** Onde caería o nadador: antes da rúa `gap` (rúas+1 = despois da última). */
+/** Onde caería o nadador: antes da estaxe `gap` (estaxes+1 = despois da última). */
 interface Aim {
   heatId: number;
   gap: number;
@@ -91,7 +91,7 @@ export default function SeriesPage() {
     }
   };
 
-  /** A serie non ten rúa libre para o nadador collido (sen contar a que el mesmo deixa). */
+  /** A serie non ten estaxe libre para o nadador collido (sen contar a que el mesmo deixa). */
   const isFull = (h: Heat) =>
     h.lanes.filter((l) => l.entryId !== picked?.entryId).length >= (edition?.lanes ?? 8);
 
@@ -103,7 +103,7 @@ export default function SeriesPage() {
     if (aim?.heatId !== h.id || aim.gap !== gap) setAim({ heatId: h.id, gap });
   }
 
-  /** Solta o nadador collido nunha serie: no punto de inserción `gap` ou, sen el, na primeira rúa libre. */
+  /** Solta o nadador collido nunha serie: no punto de inserción `gap` ou, sen el, na primeira estaxe libre. */
   async function dropOn(h: Heat, gap?: number) {
     const p = picked;
     setPicked(null);
@@ -126,14 +126,14 @@ export default function SeriesPage() {
           ? { kind: 'warn', text: `${mismatch(target, moved)} As series editadas quedaron bloqueadas 🔒.` }
           : {
               kind: 'info',
-              text: `${moved.name} → ${target.title}, rúa ${moved.lane}. Series bloqueadas 🔒.`,
+              text: `${moved.name} → ${target.title}, estaxe ${moved.lane}. Series bloqueadas 🔒.`,
             },
       );
   }
 
   const lanes = Array.from({ length: edition?.lanes ?? 8 }, (_, i) => i + 1);
   const g = grouping.data;
-  // Rúas que usa cada estratexia se non se escolle outro número (legacy: metade da piscina).
+  // Estaxes que usa cada estratexia se non se escolle outro número (legacy: metade da piscina).
   const defaultLanes = strategy === 'legacy' ? Math.floor(lanes.length / 2) : lanes.length;
 
   return (
@@ -150,9 +150,9 @@ export default function SeriesPage() {
           </select>
           {g && (
             <label className="inline">
-              Rúas por serie
+              Estaxes por serie
               <select
-                aria-label="Rúas por serie"
+                aria-label="Estaxes por serie"
                 value={g.lanesPerHeat ?? ''}
                 onChange={(e) =>
                   saveGrouping({ ...g, lanesPerHeat: e.target.value ? Number(e.target.value) : null })
@@ -201,9 +201,9 @@ export default function SeriesPage() {
           </fieldset>
         )}
         <p className="hint">
-          Arrastra un nome (ou tócao e despois toca o destino) a unha rúa ou á cabeceira dunha serie da mesma
-          proba. Nunha rúa ocupada intercámbianse. As series editadas bloquéanse 🔒 para que rexenerar non as
-          desfaga.
+          Arrastra un nome (ou tócao e despois toca o destino) a unha estaxe ou á cabeceira dunha serie da
+          mesma proba. A liña azul marca onde entra; os demais desprázanse, ninguén é substituído. As series
+          editadas bloquéanse 🔒 para que rexenerar non as desfaga.
           {picked && (
             <>
               {' '}
@@ -253,7 +253,7 @@ export default function SeriesPage() {
                   n >= 1 &&
                   n <= lanes.length &&
                   !h.lanes.some((x) => x.lane === n && x.entryId !== picked?.entryId);
-                // o mesmo que fará o servidor: rúa libre no punto (ou xusto enriba) ou liña de inserción
+                // o mesmo que fará o servidor: estaxe libre no punto (ou xusto enriba) ou liña de inserción
                 const markFor = (n: number) => {
                   if (gapHere == null) return '';
                   if (free(gapHere)) return n === gapHere ? 'drop-here' : '';
@@ -266,7 +266,7 @@ export default function SeriesPage() {
                     key={h.id}
                     className={`heat ${picked ? (full ? 'full' : allowed ? 'target' : 'blocked') : ''}`}
                     aria-label={h.title}
-                    title={full ? 'Serie completa: non hai rúas libres' : undefined}
+                    title={full ? 'Serie completa: non hai estaxes libres' : undefined}
                     onDragOver={(e) => can && e.preventDefault()}
                     onDragLeave={(e) =>
                       !e.currentTarget.contains(e.relatedTarget as Node) && gapHere != null && setAim(null)
@@ -305,7 +305,7 @@ export default function SeriesPage() {
                         </th>
                       </tr>
                       <tr>
-                        <th>Rúa</th>
+                        <th>Estaxe</th>
                         <th>Nome do/a nadador/a</th>
                         <th>Ano</th>
                         <th>Marca</th>
@@ -336,9 +336,13 @@ export default function SeriesPage() {
                             <td className="center">{n}</td>
                             <td
                               draggable={!!l}
-                              onDragStart={() =>
-                                l && setPicked({ entryId: l.entryId, eventId: h.eventId, lane: l })
-                              }
+                              onDragStart={(e) => {
+                                if (!l) return;
+                                // Firefox non comeza o arrastre sen datos
+                                e.dataTransfer.setData('text/plain', l.name);
+                                e.dataTransfer.effectAllowed = 'move';
+                                setPicked({ entryId: l.entryId, eventId: h.eventId, lane: l });
+                              }}
                               onDragEnd={() => setPicked(null)}
                               onClick={(e) => {
                                 if (!l || picked) return;

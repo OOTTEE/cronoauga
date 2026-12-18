@@ -177,7 +177,7 @@ thead th {
 .draggable {
   cursor: grab;
 }
-/* onde caerá o nadador: rúa baleira enteira ou liña entre rúas */
+/* onde caerá o nadador: estaxe baleira enteira ou liña entre estaxes */
 tr.drop-here td {
   background: #e8f5e9;
 }
@@ -334,7 +334,7 @@ tr.dimmed td {
   font-size: 0.9em;
 }
 
-/* Octavillas: A6 (105×148,5 mm), 4 por folla A4 en 2×2 con liñas de corte */
+/* Octavillas: A7 apaisada (105×74,25 mm), 8 por folla A4 en 2×4 con liñas de corte */
 .sheet-page {
   position: relative;
   background: #fff;
@@ -343,7 +343,7 @@ tr.dimmed td {
   margin: 1rem 0;
   display: grid;
   grid-template-columns: 105mm 105mm;
-  grid-template-rows: 148.5mm 148.5mm;
+  grid-template-rows: repeat(4, 74.25mm);
   box-shadow: 0 1px 4px #0002;
   overflow: hidden;
 }
@@ -360,7 +360,6 @@ tr.dimmed td {
   border-left-width: 0.3mm;
 }
 .sheet-page .cut-h {
-  top: 148.5mm;
   left: 0;
   right: 0;
   border-top-width: 0.3mm;
@@ -376,99 +375,96 @@ tr.dimmed td {
 }
 .octavilla {
   box-sizing: border-box;
-  padding: 7mm 7mm 5mm;
+  padding: 5mm 6mm;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 2mm;
   font-size: 9pt;
   overflow: hidden;
 }
 .octavilla header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 1mm 2mm;
+  gap: 2mm;
+  min-height: 6mm;
 }
 .octavilla-header {
-  font-size: 7.5pt;
+  font-size: 8pt;
   color: #555;
 }
-.octavilla-title {
-  width: 100%;
-  font-size: 11pt;
-  color: var(--blue);
+.slip-head {
+  display: flex;
+  gap: 2mm;
 }
-.octavilla table {
-  width: 100%;
+.slip-head > div {
+  border: 0.3mm solid #999;
+  border-radius: 1mm;
+  padding: 0.5mm 2mm 1mm;
+  display: flex;
+  flex-direction: column;
+}
+.slip-event {
   flex: 1;
-  border-collapse: collapse;
-  table-layout: fixed;
+  min-width: 0;
 }
-.octavilla th,
-.octavilla td {
-  border: 0.25mm solid #999;
-  padding: 0 1.5mm;
-  background: #fff;
-}
-.octavilla th {
-  background: #e8eef5;
-  font-size: 8pt;
-  height: 5mm;
-}
-.octavilla .col-lane {
-  width: 9mm;
-  text-align: center;
-  font-size: 13pt;
-  font-weight: bold;
-}
-.octavilla th.col-lane {
-  font-size: 8pt;
-}
-.octavilla .col-name {
-  line-height: 1.15;
+.slip-event strong {
+  font-size: 11pt;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
-.octavilla .col-name small {
-  color: #555;
-}
-.octavilla .col-seed {
-  width: 12mm;
+.slip-num {
+  width: 15mm;
   text-align: center;
-  font-size: 8pt;
 }
-.octavilla .col-time {
-  width: 31mm;
-  padding: 1mm;
+.slip-num strong {
+  font-size: 16pt;
+  line-height: 1;
 }
-.octavilla tr.vacant td {
-  background: #f4f4f4;
+.slip-lane {
+  background: #e8eef5;
+  border-color: #333 !important;
 }
-.octavilla .vacant-label {
-  color: #999;
-  font-style: italic;
+.slip-label {
+  font-size: 6.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #666;
+}
+.slip-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5mm;
+}
+/* nome do nadador ou, se a estaxe está baleira, liña para escribilo a man */
+.slip-name {
+  border-bottom: 0.3mm solid #333;
+  min-height: 7mm;
+  font-size: 12pt;
+  font-weight: 600;
+  display: flex;
+  align-items: flex-end;
+  white-space: nowrap;
+  overflow: hidden;
 }
 /* cadro para escribir o tempo, con guías tenues mm:ss.cc */
 .time-box {
-  height: 8.5mm;
+  height: 10mm;
   border: 0.4mm solid #333;
   border-radius: 1mm;
   background: #fff;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 0 1mm 0.5mm;
+  padding: 0 2mm 0.5mm;
   color: #bbb;
-  font-size: 11pt;
+  font-size: 13pt;
 }
 .time-box i {
   flex: 1;
 }
-.octavilla footer {
-  font-size: 7.5pt;
-  color: #555;
-}
-.octavilla th,
-.octavilla td,
+.slip-lane,
 .time-box {
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;

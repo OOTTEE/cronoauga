@@ -68,25 +68,25 @@ describe('repo', () => {
     ]);
   });
 
-  it('mover a unha rúa ocupada insire sen substituír, desprazando cara á rúa libre máis próxima', () => {
+  it('mover a unha estaxe ocupada insire sen substituír, desprazando cara á estaxe libre máis próxima', () => {
     const db = seeded(6);
-    repo.generateHeats(db, 'legacy'); // dúas series de 3 nas rúas 3, 4, 5
+    repo.generateHeats(db, 'legacy'); // dúas series de 3 nas estaxes 3, 4, 5
     const [a, b] = repo.listHeats(db);
     const moved = a.lanes[0].entryId;
-    repo.moveEntry(db, moved, b.id, 4); // entre as rúas 3 e 4; a libre máis próxima é a 2
+    repo.moveEntry(db, moved, b.id, 4); // entre as estaxes 3 e 4; a libre máis próxima é a 2
     const lanesOf = (h: repo.HeatView) => Object.fromEntries(h.lanes.map((l) => [l.lane, l.entryId]));
     const before = lanesOf(b);
     expect(lanesOf(repo.listHeats(db)[1])).toEqual({ 2: before[3], 3: moved, 4: before[4], 5: before[5] });
   });
 
-  it('non deixa mover a unha serie chea (todas as rúas da piscina)', () => {
+  it('non deixa mover a unha serie chea (todas as estaxes da piscina)', () => {
     const db = seeded(9);
     repo.generateHeats(db, 'seeded'); // 8 + 1
     const [one, full] = repo.listHeats(db);
     expect(() => repo.moveEntry(db, one.lanes[0].entryId, full.id, 1)).toThrow('A serie está completa');
   });
 
-  it('mover a unha serie sen indicar rúa ocupa a primeira libre e bloquea as series tocadas', () => {
+  it('mover a unha serie sen indicar estaxe ocupa a primeira libre e bloquea as series tocadas', () => {
     const db = seeded(6);
     repo.generateHeats(db, 'legacy');
     const [a, b] = repo.listHeats(db);

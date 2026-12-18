@@ -36,18 +36,14 @@ export interface ResultRow {
 
 export type FinalTimeRule = 'median' | 'mean' | 'first';
 
-/** Octavilla A6 (4 por folla A4): unha por serie, cunha fila por rúa e un cadro para o tempo. */
+/** Octavilla A6 (4 por folla A4): unha por serie, cunha fila por estaxe e un cadro para o tempo. */
 export interface TimingSheetConfig {
-  showSeed: boolean;
-  showYear: boolean;
   cutLines: boolean;
   header: string;
   logoUrl: string;
 }
 
 export const DEFAULT_TIMING_SHEET: TimingSheetConfig = {
-  showSeed: false,
-  showYear: true,
   cutLines: true,
   header: '',
   logoUrl: '',
