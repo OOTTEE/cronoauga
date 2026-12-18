@@ -198,7 +198,7 @@ const compareInscriptions = (a: { mark: Mark }, b: { mark: Mark }) => {
  */
 export const legacyStrategy: HeatStrategy = {
   id: 'legacy',
-  name: 'Apps Script orixinal (4 rúas centrais)',
+  name: 'Apps Script orixinal (rúas centrais)',
   generate(entries, { lanes, grouping, usedNumbers }) {
     const perRace = perHeat(grouping, lanes, Math.floor(lanes / 2));
     const laneOrder = centerOutLanes(lanes).slice(0, perRace);

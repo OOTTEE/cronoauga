@@ -107,6 +107,8 @@ export default function SeriesPage() {
 
   const lanes = Array.from({ length: edition?.lanes ?? 8 }, (_, i) => i + 1);
   const g = grouping.data;
+  // Rúas que usa cada estratexia se non se escolle outro número (legacy: metade da piscina).
+  const defaultLanes = strategy === 'legacy' ? Math.floor(lanes.length / 2) : lanes.length;
 
   return (
     <section className={picked ? 'series picking' : 'series'}>
@@ -120,6 +122,25 @@ export default function SeriesPage() {
               </option>
             ))}
           </select>
+          {g && (
+            <label className="inline">
+              Rúas por serie
+              <select
+                aria-label="Rúas por serie"
+                value={g.lanesPerHeat ?? ''}
+                onChange={(e) =>
+                  saveGrouping({ ...g, lanesPerHeat: e.target.value ? Number(e.target.value) : null })
+                }
+              >
+                <option value="">Por defecto ({defaultLanes})</option>
+                {lanes.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <button className="primary" onClick={() => generate()}>
             Xerar series
           </button>
@@ -135,23 +156,6 @@ export default function SeriesPage() {
                 onChange={(e) => saveGrouping({ ...g, byCategory: e.target.checked })}
               />
               Separar por categoría
-            </label>
-            <label className="inline">
-              Rúas por serie
-              <select
-                aria-label="Rúas por serie"
-                value={g.lanesPerHeat ?? ''}
-                onChange={(e) =>
-                  saveGrouping({ ...g, lanesPerHeat: e.target.value ? Number(e.target.value) : null })
-                }
-              >
-                <option value="">Segundo a estratexia</option>
-                {lanes.map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
             </label>
             {groupKeys(g.byCategory).map((k: GroupKey) => (
               <label key={k} className="inline">

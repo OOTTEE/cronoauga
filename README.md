@@ -118,7 +118,7 @@ importación con exceljs), `web/` (React).
 
 `shared/src/heats/` define `HeatStrategy`, con dúas estratexias:
 
-- `legacy` (por defecto): porta do Apps Script orixinal (`Xerar_series.md`). Ocupa as 4 rúas centrais (4,5,3,6) coa mellor marca na 4;
+- `legacy` (por defecto): porta do Apps Script orixinal (`Xerar_series.md`). Por defecto ocupa as rúas centrais (a metade da piscina: 4,5,3,6 con 8 rúas) coa mellor marca na 4;
   os máis lentos e sen marca van primeiro e a numeración é correlativa entre probas. Cos datos reais da edición dá
   exactamente as mesmas series ca o script. Non replica un fallo do orixinal: se nunha proba non había menores,
   saltaba a primeira serie feminina.
