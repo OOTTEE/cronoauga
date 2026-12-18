@@ -1,0 +1,87 @@
+# Cronoauga
+
+App local para organizar competicións de natación (pensada para o Festival Campus Auga, pero xenérica)
+
+App web local que substitúe o fluxo de Google Forms/Sheets/Docs + Apps Script:
+inscritos → series (táboa de saídas) → octavillas de cronometraxe → tempos → resultados → pantalla de exposición.
+
+## Instalación (unha vez)
+
+Require **Node 24+**.
+
+```bash
+git clone git@github.com:OOTTEE/cronoauga.git
+cd cronoauga
+npm install
+```
+
+## Arrancar
+
+```bash
+npm start          # compila a web e serve todo en http://localhost:3000
+```
+
+Ou, sen abrir terminal: dobre clic en `start.bat` (Windows) ou executa `./start.sh` (Linux/macOS).
+Comproban a versión de Node e instalan as dependencias a primeira vez.
+
+Os datos gárdanse en `data/cronoauga.sqlite` (unha BD antiga `campus-auga.sqlite` renoméase soa ao arrancar) (cambiar con `DB_PATH=...`; porto con `PORT=...`).
+
+## Uso o día da proba
+
+1. **Axustes**: nome e data da edición (a data decide quen é menor → categoría _Infantil_, fóra de concurso), ano de corte Sénior/Máster
+   (por defecto 1987), rúas, nº de cronometradores por rúa e regra do tempo final (mediana / media / primeira).
+2. **Importar**: descarga as respostas do formulario (Ficheiro → Descargar → .xlsx ou .csv) e súbeas. Revisa os avisos
+   da vista previa (nomes con díxitos, emails repetidos, marcas raras) e confirma. Podes reimportar cando queiras:
+   actualiza sen duplicar (clave: email + nome).
+3. **Inscritos**: filtra e corrixe categorías se fai falla (unha categoría cambiada a man non se sobrescribe).
+   «+ Engadir inscrito/a» dá de alta a man (inscricións tardías); «Editar» cambia calquera dato, probas e marcas;
+   «Eliminar» borra unha persoa (coas súas rúas e tempos) e «Eliminar todos» baleira a lista (hai que escribir BORRAR).
+   «Imprimir / PDF» xera o listado INSCRITOS/AS.
+4. **Series**: escolle a agrupación («Separar por categoría» e, para cada grupo, «Mixta» ou «Por sexo») e
+   preme «Xerar series». Para axustar a man, arrastra un nome (ou tócao e toca o destino) a unha rúa ou á
+   cabeceira dunha serie da mesma proba; as series editadas quedan 🔒 bloqueadas e non cambian ao rexenerar.
+   «+ Serie baleira» engade unha serie á proba; as baleiras pódense borrar. «Imprimir táboa de saídas» xera o PDF.
+5. **Octavillas**: unha octavilla A6 por serie, 4 por folla A4 (2×2) con liñas de corte. Cada unha leva
+   todas as rúas (as baleiras en gris) e un cadro por rúa para anotar o tempo (mm:ss.cc) que din os cronometradores;
+   despois pásanse en «Tempos». Opcional: ano, marca de inscrición, cabeceira e logo. Imprime a tamaño real (100 %).
+6. **Tempos**: escolle a serie (✅ = completa). Escribe as lecturas (`35.42`, `35,42`, `1:05.3`, `10542`); Enter pasa
+   ao seguinte campo e gárdase só. «Manual» forza o tempo final; DNS/DSQ marcan non presentado/descualificado.
+7. **Resultados**: por proba, sexo e categoría, e TOTAL (só con 4 probas válidas). Imprimir unha ou todas as
+   clasificacións, ou «Exportar XLSX».
+8. **Exposición** (ligazón ↗, ideal nun proxector; dobre clic = pantalla completa): rota as clasificacións e
+   actualízase soa ao gardar tempos.
+
+**Copias de seguridade**: Axustes → «Descargar copia (JSON)» antes e despois da proba; «Restaurar copia» substitúe
+todos os datos.
+
+## Desenvolvemento
+
+```bash
+npm run dev    # Vite (http://localhost:5173) + API con recarga
+npm test       # tests unitarios e de integración (Vitest)
+npm run e2e    # test E2E (Playwright; primeira vez: npx playwright install chromium)
+npm run lint
+```
+
+Para probar sen datos reais: importa `fixtures/inscricions-exemplo.xlsx` (16 inscricións ficticias co formato do
+formulario; rexenérase con `cd server && npx tsx scripts/make-fixture.ts`). Os tests tamén o usan.
+
+Estrutura: `shared/` (dominio puro: tempos, categorías, series, clasificacións), `server/` (Fastify + `node:sqlite`,
+importación con exceljs), `web/` (React).
+
+### Series: estratexias
+
+`shared/src/heats/` define `HeatStrategy`, con dúas estratexias:
+
+- `legacy` (por defecto): porta do Apps Script orixinal (`Xerar_series.md`). Ocupa as 4 rúas centrais (4,5,3,6) coa mellor marca na 4;
+  os máis lentos e sen marca van primeiro e a numeración é correlativa entre probas. Cos datos reais da edición dá
+  exactamente as mesmas series ca o script. Non replica un fallo do orixinal: se nunha proba non había menores,
+  saltaba a primeira serie feminina.
+- `seeded`: usa todas as rúas (4,5,3,6,2,7,1,8).
+
+As dúas respectan a **agrupación** (axuste `heatGrouping`): sen separar por categoría hai dous grupos, Infantil e
+Adultos (Sénior + Máster + Universidade de Vigo); separando, un por categoría. Cada grupo pode ser mixto ou por sexo. «Rúas por serie» fixa cantas rúas se ocupan (do centro cara fóra:
+4,5,3,6,2,7…); por defecto, a metade da piscina en `legacy` e todas en `seeded`. As rúas da piscina están en Axustes.
+Orde dentro de cada proba: Infantil, Sénior, Máster, Universidade de Vigo; feminino antes ca masculino. Por defecto
+(sen separar, Infantil mixta, adultos por sexo) é o agrupamento do Apps Script; o grupo infantil titúlase
+«Infantil Mixta» en vez de «Menores». As series numéranse sempre de 1 a N entre todas as probas.

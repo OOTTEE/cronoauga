@@ -1,0 +1,10 @@
+node_modules/
+dist/
+data/*.sqlite*
+test-results/
+playwright-report/
+data/
+*.tmp.*
+.env*
+*.xlsx
+!fixtures/*.xlsx
