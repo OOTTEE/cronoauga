@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from './app.ts';
 import { openDb } from './db/index.ts';
+import { authConfigFromEnv } from './auth.ts';
 
 const FIXTURE = new URL('../../fixtures/inscricions-exemplo.xlsx', import.meta.url);
 
@@ -70,5 +71,36 @@ describe('API', () => {
     await importFixture(app);
     expect((await app.inject({ method: 'DELETE', url: '/api/swimmers' })).statusCode).toBe(400);
     expect((await app.inject('/api/swimmers')).json()).toHaveLength(16);
+  });
+});
+
+describe('login', () => {
+  const auth = { user: 'admin', password: 'segredo', secret: 'x', sessionHours: 12 };
+  const login = (app: ReturnType<typeof buildApp>, password: string) =>
+    app.inject({ method: 'POST', url: '/api/auth/login', payload: { user: 'admin', password } });
+
+  it('protexe a API: 401 sen sesión, login KO/OK, acceso coa cookie e 429 tras 5 fallos', async () => {
+    const app = buildApp(openDb(':memory:'), { auth });
+    expect((await app.inject('/api/swimmers')).statusCode).toBe(401);
+    expect((await app.inject('/api/health')).statusCode).toBe(200);
+
+    const ko = await login(app, 'mal');
+    expect(ko.statusCode).toBe(401);
+    expect(ko.headers['set-cookie']).toBeUndefined();
+
+    const ok = await login(app, 'segredo');
+    const cookie = String(ok.headers['set-cookie']).split(';')[0];
+    expect((await app.inject({ url: '/api/swimmers', headers: { cookie } })).statusCode).toBe(200);
+    expect((await app.inject({ url: '/api/swimmers', headers: { cookie: cookie + 'x' } })).statusCode).toBe(
+      401,
+    );
+
+    for (let i = 0; i < 5; i++) await login(app, 'mal'); // o login OK anterior reinicia o contador
+    expect((await login(app, 'segredo')).statusCode).toBe(429);
+  });
+
+  it('AUTH_REQUIRED sen credenciais impide arrancar; sen variables a app queda aberta', () => {
+    expect(() => authConfigFromEnv({ AUTH_REQUIRED: '1' })).toThrow(/AUTH_USER/);
+    expect(authConfigFromEnv({})).toBeNull();
   });
 });

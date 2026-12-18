@@ -1,7 +1,12 @@
 import { existsSync, renameSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
+import { authConfigFromEnv } from './auth.ts';
 import { openDb } from './db/index.ts';
+
+// Variables locais en .env (raíz do proxecto, fóra de git). As do contorno teñen prioridade.
+const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const port = Number(process.env.PORT ?? 3000);
 const dataFile = (name: string) => fileURLToPath(new URL(`../../data/${name}`, import.meta.url));
@@ -13,5 +18,15 @@ if (!process.env.DB_PATH && !existsSync(dbPath) && existsSync(legacy))
   for (const ext of ['', '-wal', '-shm'])
     if (existsSync(legacy + ext)) renameSync(legacy + ext, dbPath + ext);
 
-const app = buildApp(openDb(dbPath));
+let auth;
+try {
+  auth = authConfigFromEnv(process.env);
+} catch (e) {
+  console.error((e as Error).message);
+  process.exit(1);
+}
+if (!auth) console.warn('Sen AUTH_USER/AUTH_PASSWORD: app sen login (só para uso local).');
+else if (!process.env.AUTH_SECRET) console.warn('Aviso: sen AUTH_SECRET as sesións pérdense ao reiniciar.');
+
+const app = buildApp(openDb(dbPath), { auth });
 app.listen({ port, host: '127.0.0.1' }).then(() => console.log(`Cronoauga en http://localhost:${port}`));

@@ -8,8 +8,13 @@ test('fluxo do día da proba: importar → series → octavillas → tempos → 
   page,
   context,
 }) => {
-  // 1. Importar
+  // 0. Login
   await page.goto('/');
+  await page.getByLabel('Usuario').fill('e2e');
+  await page.getByLabel('Contrasinal').fill('e2e-pass');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+
+  // 1. Importar
   await page.getByLabel('Ficheiro de inscricións').setInputFiles(FIXTURE);
   await expect(page.getByText('Vista previa: 16 nadadores/as')).toBeVisible();
   await page.getByRole('button', { name: 'Confirmar importación' }).click();

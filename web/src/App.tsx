@@ -1,4 +1,7 @@
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { api, UNAUTHORIZED } from './api.ts';
+import LoginPage from './pages/LoginPage.tsx';
 import ImportPage from './pages/ImportPage.tsx';
 import InscritosPage from './pages/InscritosPage.tsx';
 import SeriesPage from './pages/SeriesPage.tsx';
@@ -18,8 +21,27 @@ const LINKS = [
   ['/axustes', 'Axustes'],
 ] as const;
 
+type Auth = { enabled: boolean; user: string | null };
+
 export default function App() {
   const { pathname } = useLocation();
+  const [auth, setAuth] = useState<Auth | null>(null);
+  const check = useCallback(() => {
+    api<Auth>('/api/auth/me').then(setAuth, () => setAuth({ enabled: true, user: null }));
+  }, []);
+  useEffect(() => {
+    check();
+    const out = () => setAuth((a) => (a ? { ...a, user: null } : a));
+    window.addEventListener(UNAUTHORIZED, out);
+    return () => window.removeEventListener(UNAUTHORIZED, out);
+  }, [check]);
+  const logout = async () => {
+    await api('/api/auth/logout', { method: 'POST' });
+    check();
+  };
+
+  if (!auth) return null;
+  if (auth.enabled && !auth.user) return <LoginPage onLogin={check} />;
   if (pathname === '/exposicion') return <ExposicionPage />;
   return (
     <>
@@ -33,6 +55,11 @@ export default function App() {
         <a href="/exposicion" target="_blank" rel="noreferrer">
           Exposición ↗
         </a>
+        {auth.enabled && (
+          <button className="small logout" onClick={logout}>
+            Saír
+          </button>
+        )}
       </nav>
       <main>
         <Routes>

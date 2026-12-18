@@ -15,6 +15,7 @@ import * as repo from './db/repo.ts';
 import { exportDb, importDb, type Backup } from './db/backup.ts';
 import { mapRegistrations, readTable } from './import/registrations.ts';
 import { resultsWorkbook } from './export.ts';
+import { registerAuth, type AuthConfig } from './auth.ts';
 
 const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
@@ -53,8 +54,9 @@ function parseSwimmer(
   };
 }
 
-export function buildApp(db: Db) {
+export function buildApp(db: Db, opts: { auth?: AuthConfig | null } = {}) {
   const app = Fastify({ bodyLimit: 20 * 1024 * 1024 });
+  registerAuth(app, opts.auth ?? null); // antes das rutas: o hook protexe /api/*
   app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
 
   // Clientes SSE (pantalla de exposición): avísase cando cambian os datos.

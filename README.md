@@ -26,6 +26,21 @@ Comproban a versión de Node e instalan as dependencias a primeira vez.
 
 Os datos gárdanse en `data/cronoauga.sqlite` (unha BD antiga `campus-auga.sqlite` renoméase soa ao arrancar) (cambiar con `DB_PATH=...`; porto con `PORT=...`).
 
+## Acceso con usuario e contrasinal
+
+Por defecto (uso local con `start.sh`) a app non pide login. Para activalo, copia `.env.example` a `.env` (non se
+sube a git) e enche os valores; o servidor leo ao arrancar. As variables do contorno teñen prioridade sobre `.env`.
+
+| Variable                     | Uso                                                                                                                           |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_USER`, `AUTH_PASSWORD` | Usuario e contrasinal únicos. Con ambas definidas, toda a app (incluída a exposición) pide login.                             |
+| `AUTH_SECRET`                | Clave para asinar a sesión (texto longo aleatorio, p. ex. `openssl rand -hex 32`). Sen ela, as sesións pérdense ao reiniciar. |
+| `AUTH_SESSION_HOURS`         | Duración da sesión en horas (por defecto 12).                                                                                 |
+| `AUTH_REQUIRED=1`            | O servidor non arranca se faltan `AUTH_USER`/`AUTH_PASSWORD` (evita publicala aberta por erro).                               |
+
+Tras 5 intentos fallidos nun minuto desde a mesma IP, o login rexeita os seguintes durante un minuto. «Saír» pecha a
+sesión. Publicada en Internet, sempre detrás de HTTPS (a cookie márcase `Secure` cando a petición chega por HTTPS).
+
 ## Uso o día da proba
 
 1. **Axustes**: nome e data da edición (a data decide quen é menor → categoría _Infantil_, fóra de concurso), ano de corte Sénior/Máster
