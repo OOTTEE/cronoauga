@@ -12,6 +12,7 @@
     "dev": "concurrently -k -n server,web \"npm run dev -w server\" \"npm run dev -w web\"",
     "build": "npm run build -w web",
     "start": "npm run build && npm run start -w server",
+    "start:prod": "npm run build && tsx scripts/start-prod.ts",
     "test": "vitest run",
     "e2e": "playwright test",
     "lint": "eslint .",

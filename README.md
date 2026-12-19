@@ -19,9 +19,15 @@ npm install
 
 ```bash
 npm start          # compila a web e serve todo en http://localhost:3000
+npm run start:prod # o mesmo, pero cos datos de produción (copia local)
 ```
 
-Ou, sen abrir terminal: dobre clic en `start.bat` (Windows) ou executa `./start.sh` (Linux/macOS).
+`start:prod` usa a copia máis recente de `data/prod-cronoauga-AAAAMMDD-HHMM.sqlite` (unha copia da BD do servidor
+descargada a man; `DB_PATH=…` para escoller outra) e garda as fotos en `data/prod-photos/`. Os cambios quedan na
+copia local, non no servidor.
+
+Ou, sen abrir terminal: dobre clic en `start.bat` (Windows) ou executa `./start.sh` (Linux/macOS);
+`./start-prod.sh` fai o mesmo cos datos de produción.
 Comproban a versión de Node e instalan as dependencias a primeira vez.
 
 Os datos gárdanse en `data/cronoauga.sqlite` (unha BD antiga `campus-auga.sqlite` renoméase soa ao arrancar) (cambiar con `DB_PATH=...`; porto con `PORT=...`).
