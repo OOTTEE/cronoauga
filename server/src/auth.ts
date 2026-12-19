@@ -95,11 +95,17 @@ export function registerAuth(app: FastifyInstance, cfg: AuthConfig | null) {
     return { ok: true };
   });
 
-  // Todo /api/* (incluído o SSE) require sesión, agás auth e health.
+  // Todo /api/* (incluído o SSE) require sesión, agás auth, health e as rutas de cronometrador (/api/crono/*).
   app.addHook('onRequest', async (req, reply) => {
     if (!cfg) return;
     const path = req.url.split('?')[0];
-    if (!path.startsWith('/api/') || path.startsWith('/api/auth/') || path === '/api/health') return;
+    if (
+      !path.startsWith('/api/') ||
+      path.startsWith('/api/auth/') ||
+      path.startsWith('/api/crono/') ||
+      path === '/api/health'
+    )
+      return;
     if (!sessionUser(req)) return reply.code(401).send({ error: 'Sesión non iniciada' });
   });
 }

@@ -586,3 +586,366 @@ tr.dimmed td {
   gap: 0.3rem;
   align-items: center;
 }
+
+/* Vista móbil de cronometrador (/crono e /crono/:estaxe) */
+.crono-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 1rem;
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+.crono-header {
+  text-align: center;
+}
+.crono-header h1 {
+  margin: 0.25rem 0;
+  font-size: 1.8rem;
+}
+.crono-subtitle {
+  margin: 0.25rem 0;
+  color: #4a5a6a;
+  font-size: 1.05rem;
+}
+.crono-badge-estaxe {
+  display: inline-block;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.4rem;
+  padding: 0.4rem 1.2rem;
+  border-radius: 999px;
+}
+.crono-lane-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.85rem;
+}
+.crono-lane-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.5rem;
+  background: var(--blue);
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px #0002;
+}
+.crono-lane-btn:active {
+  transform: scale(0.98);
+}
+.crono-pin-form,
+.crono-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  box-shadow: 0 1px 4px #0001;
+}
+.crono-label {
+  font-weight: 600;
+  font-size: 1rem;
+}
+.crono-pin-input {
+  font-size: 2.2rem;
+  letter-spacing: 0.6rem;
+  text-align: center;
+  padding: 0.75rem;
+  border: 2px solid var(--blue);
+  border-radius: 10px;
+}
+.crono-btn {
+  min-height: 3.4rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+.crono-btn.primary {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+.crono-error {
+  background: #fdecea;
+  color: #b71c1c;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+  margin: 0;
+}
+.crono-ok {
+  background: #e8f5e9;
+  color: #1b5e20;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-weight: 600;
+  margin: 0;
+}
+.crono-warn {
+  background: #fff8e1;
+  color: #8d4e00;
+  border: 1px solid #ffca28;
+  padding: 0.65rem;
+  border-radius: 8px;
+  font-weight: 600;
+  margin: 0;
+}
+.crono-event-title {
+  font-size: 1.35rem;
+  margin: 0.4rem 0 0.1rem;
+}
+.crono-heat-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #1d2733;
+}
+.crono-status-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.95rem;
+}
+.crono-status {
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+.status-sin_enviar {
+  background: #eceff1;
+  color: #37474f;
+}
+.status-pendiente {
+  background: #fff3e0;
+  color: #e65100;
+}
+.status-validado {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+.status-rechazado {
+  background: #fdecea;
+  color: #b71c1c;
+}
+.crono-swimmer-box {
+  padding: 0.75rem;
+  background: #eef4fb;
+  border-radius: 8px;
+}
+.crono-swimmer-name {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0c2b4a;
+}
+.crono-swimmer-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.25rem;
+  font-size: 1rem;
+  color: #35516d;
+}
+.crono-pill {
+  background: #ffe082;
+  color: #4e342e;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.crono-empty-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: center;
+}
+.crono-empty-text {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #5b6b7d;
+  margin: 0.25rem 0;
+}
+.crono-last-envio {
+  font-size: 1rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid #e0e6ed;
+}
+.crono-locked {
+  background: #e8f5e9;
+  border-color: #81c784;
+  text-align: center;
+}
+.crono-camera-btn {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.crono-file-input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.crono-time-input {
+  font-size: 2rem;
+  font-family: ui-monospace, monospace;
+  text-align: center;
+  padding: 0.65rem;
+  border: 2px solid var(--blue);
+  border-radius: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.crono-input {
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 1.1rem;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-top: 0.25rem;
+}
+.crono-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+.crono-btn.secondary {
+  background: #eef3f9;
+  color: var(--blue);
+  border-color: var(--blue);
+}
+.crono-btn.success {
+  background: #2e7d32;
+  color: #fff;
+  border-color: #2e7d32;
+}
+.crono-btn.warn {
+  background: #f57c00;
+  color: #fff;
+  border-color: #f57c00;
+}
+.crono-btn.danger-btn {
+  background: #c62828;
+  color: #fff;
+  border-color: #c62828;
+}
+.crono-proposal,
+.crono-manual-form,
+.crono-insitu-form,
+.crono-dq-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.crono-proposal-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+}
+.crono-conf {
+  color: #35516d;
+}
+
+/* Panel de validación do secretario (TASK-24) */
+.validacion-table {
+  width: 100%;
+}
+.device-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+.device-dot.online {
+  background: #2e7d32;
+}
+.device-dot.offline {
+  background: #c62828;
+}
+.panel-status {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.85em;
+  font-weight: 600;
+}
+.ps-vacio {
+  background: #eceff1;
+  color: #607d8b;
+}
+.ps-esperando {
+  background: #e3f2fd;
+  color: #1565c0;
+}
+.ps-pendiente {
+  background: #fff3e0;
+  color: #e65100;
+}
+.ps-validado {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+.panel-actions,
+.panel-edit-inline,
+.insitu-inline {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.insitu-review {
+  margin-top: 0.35rem;
+  padding: 0.35rem;
+  background: #fff8e1;
+  border-radius: 4px;
+}
+.photo-thumb-btn {
+  padding: 2px;
+  line-height: 0;
+}
+.photo-thumb {
+  width: 48px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.photo-modal {
+  position: fixed;
+  inset: 0;
+  background: #000a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+.photo-modal-content {
+  background: #fff;
+  padding: 1rem;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 90vw;
+  max-height: 90vh;
+}
+.photo-modal-content img {
+  max-width: 85vw;
+  max-height: 75vh;
+  object-fit: contain;
+}
+.photo-evidence-link {
+  text-decoration: none;
+}

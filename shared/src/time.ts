@@ -42,3 +42,34 @@ export function formatTotal(cs: number): string {
   const rest = cs % 6000;
   return `${pad(min)}:${pad(Math.floor(rest / 100))}.${pad(rest % 100)}`;
 }
+
+const STRICT_CRONO_RE = /^(\d{2}):(\d{2})\.(\d{2})$/;
+
+/**
+ * Validación estrita do formato obrigatorio da octavilla virtual: `00:00.00` (mm:ss.cc).
+ * Reutiliza `parseTime` e rexeita calquera outro formato ou segundos >= 60.
+ */
+export function parseStrictCronoTime(input: string): number | null {
+  const s = input.trim();
+  const m = STRICT_CRONO_RE.exec(s);
+  if (!m) return null;
+  if (Number(m[2]) >= 60) return null;
+  return parseTime(s);
+}
+
+/**
+ * Normaliza lecturas do cronómetro (p. ex. "0:32.45", "00:32,45", "32.45") a "mm:ss.cc".
+ * Devolve null se a cadea non é un tempo válido.
+ */
+export function normalizeCronoTime(input: string): string | null {
+  const s = input.trim().replace(',', '.');
+  if (!s) return null;
+  // Rexeita díxitos soltos sen separador (evita que "12" ou texto ambiguo se interprete como tempo)
+  if (!/^(?:\d{1,2}:)?\d{1,2}\.\d{1,2}$/.test(s)) return null;
+  const parts = s.split(':');
+  if (parts.length === 2 && Number(parts[1]) >= 60) return null;
+  if (parts.length === 1 && Number(parts[0]) >= 60) return null;
+  const cs = parseTime(s);
+  if (cs == null || cs < 0 || cs >= 600_000) return null;
+  return formatTotal(cs);
+}

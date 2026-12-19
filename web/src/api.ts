@@ -12,7 +12,8 @@ export async function api<T>(url: string, init?: RequestInit & { json?: unknown 
       headers: { 'Content-Type': 'application/json' },
     }),
   });
-  if (res.status === 401 && !url.startsWith('/api/auth/')) window.dispatchEvent(new Event(UNAUTHORIZED));
+  if (res.status === 401 && !url.startsWith('/api/auth/') && !url.startsWith('/api/crono/'))
+    window.dispatchEvent(new Event(UNAUTHORIZED));
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? res.statusText);
   return res.json();
 }

@@ -9,6 +9,7 @@ export interface RankedRow {
   outOfCompetition: boolean;
   timeCs: number | null;
   status: string;
+  photoFilename?: string | null;
 }
 
 export interface RankFilter {
@@ -48,6 +49,7 @@ export function rankEvent(rows: ResultRow[], eventId: number, f: RankFilter = {}
         outOfCompetition: r.outOfCompetition,
         timeCs: r.timeCs,
         status: r.status!,
+        ...(r.photoFilename ? { photoFilename: r.photoFilename } : {}),
       })),
   );
 }

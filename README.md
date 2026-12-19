@@ -37,9 +37,22 @@ sube a git) e enche os valores; o servidor leo ao arrancar. As variables do cont
 | `AUTH_SECRET`                | Clave para asinar a sesión (texto longo aleatorio, p. ex. `openssl rand -hex 32`). Sen ela, as sesións pérdense ao reiniciar. |
 | `AUTH_SESSION_HOURS`         | Duración da sesión en horas (por defecto 12).                                                                                 |
 | `AUTH_REQUIRED=1`            | O servidor non arranca se faltan `AUTH_USER`/`AUTH_PASSWORD` (evita publicala aberta por erro).                               |
+| `CRONO_PIN`                  | PIN inicial de 4 díxitos para os cronometradores en `/crono` e `/crono/:estaxe` (por defecto `1234`). O secretario pode cambialo en Axustes; cambialo revoga as sesións anteriores. |
+| `TIME_READER`                | `fake` (por defecto, sen rede nin API key), `gemini` (API de Gemini con `GEMINI_API_KEY`), `claude` (Messages API con `ANTHROPIC_API_KEY`) ou `claude-cli` (invoca o comando `claude` local). |
+| `GEMINI_API_KEY`             | API key de Google AI Studio (`aistudio.google.com/apikey`) para `TIME_READER=gemini`. Modelo por defecto: `gemini-2.5-flash` (cambiable con `TIME_READER_MODEL`). |
+| `CLAUDE_CLI_BIN`             | Ruta/nome do binario para `TIME_READER=claude-cli` (por defecto `claude`). Timeout configurable con `TIME_READER_CLI_TIMEOUT_MS` (por defecto `30000`). |
+| `ANTHROPIC_API_KEY`          | API key da **Claude Console** (`console.anthropic.com`). **Aviso**: unha subscrición de `claude.ai` NON serve como API key. Só existe no servidor e nunca chega ao cliente. |
+| `TIME_READER_MODEL`          | Modelo de Claude para visión (por defecto `claude-haiku-5-5`).                                                                |
+| `TIME_READER_MIN_CONFIDENCE` | Limiar de confianza baixa (por defecto `0.8`); por debaixo márcase como «revisar».                                            |
+| `TIME_READER_MAX_PER_MIN`    | Máximo de lecturas de foto por dispositivo e minuto (por defecto `20`).                                                       |
+
+> **Como obter a API key e limitar o gasto**: entra en `console.anthropic.com` → *API Keys* → crea unha clave para o evento e cópiaa en `ANTHROPIC_API_KEY` no `.env` do servidor. En *Plans & Billing* → *Spend limits* fixa un límite mensual baixo (p. ex. 5–10 USD) antes do evento. Para probar a precisión con fotos reais do cronómetro antes da proba, executa:
+> `ANTHROPIC_API_KEY=sk-ant-... npx tsx server/scripts/eval-time-reader.ts ./carpeta-fotos expected.json`
 
 Tras 5 intentos fallidos nun minuto desde a mesma IP, o login rexeita os seguintes durante un minuto. «Saír» pecha a
 sesión. Publicada en Internet, sempre detrás de HTTPS (a cookie márcase `Secure` cando a petición chega por HTTPS).
+
+**Rescate dun móbil de cronometrador**: se un móbil queda sen batería ou falla, abonda con abrir `/crono/:estaxe` (ou `/crono` e elixir a estaxe) noutro móbil e introducir o PIN do evento. Admítense varios dispositivos na mesma estaxe simultaneamente.
 
 ## Despregue nun servidor (Docker)
 
@@ -53,7 +66,8 @@ docker compose ps           # debe quedar "healthy"
 ```
 
 - A imaxe corre como usuario sen privilexios e non arranca sen `AUTH_USER`/`AUTH_PASSWORD` (`AUTH_REQUIRED=1`).
-- Os datos van no volume `cronoauga-data` (`/data/cronoauga.sqlite`): sobreviven a `down`/`up` e ás actualizacións.
+- Os datos van no volume `cronoauga-data` (`/data/cronoauga.sqlite` e `/data/photos`): sobreviven a `down`/`up` e ás actualizacións.
+- Para activar a lectura automática de cronómetros en produción, engade en `.env` `CRONO_PIN`, `TIME_READER=claude`, `ANTHROPIC_API_KEY` (da Claude Console; unha subscrición de `claude.ai` non serve), `TIME_READER_MODEL` e `TIME_READER_MIN_CONFIDENCE`. Para probas sen rede nin API key, deixa `TIME_READER=fake`.
 - O porto publícase só en `127.0.0.1:3000`. Para abrila a Internet ponse diante un proxy inverso con HTTPS;
   `TRUST_PROXY=1` (xa no compose) fai que a app vexa a IP real e o HTTPS (cookie `Secure`). Exemplo con Caddy
   (certificado de Let's Encrypt automático):
@@ -100,6 +114,10 @@ docker compose ps           # debe quedar "healthy"
    clasificacións, ou «Exportar XLSX».
 8. **Exposición** (ligazón ↗, ideal nun proxector; dobre clic = pantalla completa): rota as clasificacións e
    actualízase soa ao gardar tempos.
+9. **Toma de tempos en directo (móbiles por estaxe)**:
+   - [Guía do cronometrador (1 páxina imprimible)](docs/guia-cronometrador.md)
+   - [Guía do secretario](docs/guia-secretario.md)
+   - [Checklist previa ao evento](docs/checklist-evento.md)
 
 **Copias de seguridade**: Axustes → «Descargar copia (JSON)» antes e despois da proba; «Restaurar copia» substitúe
 todos os datos.

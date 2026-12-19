@@ -32,6 +32,7 @@ export interface ResultRow {
   eventId: number;
   timeCs: number | null;
   status: ResultStatus | null;
+  photoFilename?: string | null;
 }
 
 export type FinalTimeRule = 'median' | 'mean' | 'first';

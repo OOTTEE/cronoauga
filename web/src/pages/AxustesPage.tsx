@@ -16,13 +16,19 @@ export default function AxustesPage() {
   const ed = useApi<Edition>('/api/edition');
   const tm = useApi<Timing>('/api/settings/timing');
   const ds = useApi<Display>('/api/settings/display');
+  const pinApi = useApi<{ pin: string; version: number }>('/api/secretary/crono/pin');
   const [edition, setEdition] = useState<Edition | null>(null);
   const [timing, setTiming] = useState<Timing | null>(null);
   const [display, setDisplay] = useState<Display | null>(null);
+  const [cronoPin, setCronoPin] = useState('');
+  const [pinMsg, setPinMsg] = useState('');
   const [msg, setMsg] = useState('');
   useEffect(() => setEdition(ed.data), [ed.data]);
   useEffect(() => setTiming(tm.data), [tm.data]);
   useEffect(() => setDisplay(ds.data), [ds.data]);
+  useEffect(() => {
+    if (pinApi.data) setCronoPin(pinApi.data.pin);
+  }, [pinApi.data]);
 
   const flash = (m: string) => {
     setMsg(m);
@@ -44,6 +50,20 @@ export default function AxustesPage() {
       ds.reload();
     } catch (e) {
       flash(`Erro: ${(e as Error).message}`);
+    }
+  }
+  async function savePin() {
+    setPinMsg('');
+    try {
+      const updated = await api<{ pin: string; version: number }>('/api/secretary/crono/pin', {
+        method: 'PUT',
+        json: { pin: cronoPin.trim() },
+      });
+      setCronoPin(updated.pin);
+      pinApi.reload();
+      setPinMsg(`PIN actualizado (v${updated.version}). Os móbiles anteriores terán que volver introducilo.`);
+    } catch (e) {
+      setPinMsg(`Erro: ${(e as Error).message}`);
     }
   }
   if (!edition || !timing || !display) return null;
@@ -148,6 +168,27 @@ export default function AxustesPage() {
       <button className="primary" onClick={saveAll}>
         Gardar axustes
       </button>
+      <fieldset>
+        <legend>PIN de cronometradores</legend>
+        <p className="hint">
+          PIN de 4 díxitos para acceder a <code>/crono</code> e <code>/crono/:estaxe</code>. Cambiar o PIN
+          revoga todas as sesións de cronometradores anteriores.
+        </p>
+        <label>
+          PIN do evento (4 díxitos)
+          <input
+            aria-label="PIN do evento"
+            inputMode="numeric"
+            maxLength={4}
+            value={cronoPin}
+            onChange={(e) => setCronoPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
+          />
+        </label>
+        <button type="button" onClick={savePin} disabled={cronoPin.length !== 4}>
+          Cambiar PIN
+        </button>
+        {pinMsg && <p className={pinMsg.startsWith('Erro') ? 'error' : 'ok'}>{pinMsg}</p>}
+      </fieldset>
       <fieldset>
         <legend>Copia de seguridade</legend>
         <a className="button" href="/api/backup">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatTime, formatTotal, parseTime } from './time.ts';
+import { formatTime, formatTotal, normalizeCronoTime, parseStrictCronoTime, parseTime } from './time.ts';
 
 describe('time', () => {
   it('parseTime acepta segundos, mm:ss.cc, coma decimal e só díxitos', () => {
@@ -18,5 +18,19 @@ describe('time', () => {
       '1:05.07',
       '02:55.38',
     ]);
+  });
+
+  it('normalizeCronoTime e parseStrictCronoTime normalizan variantes e rexeitan lecturas non válidas', () => {
+    expect(normalizeCronoTime('00:32.45')).toBe('00:32.45');
+    expect(normalizeCronoTime('0:32.45')).toBe('00:32.45');
+    expect(normalizeCronoTime('00:32,45')).toBe('00:32.45');
+    expect(normalizeCronoTime('32.45')).toBe('00:32.45');
+    expect(normalizeCronoTime('00:75.00')).toBeNull();
+    expect(normalizeCronoTime('abc')).toBeNull();
+    expect(normalizeCronoTime('')).toBeNull();
+
+    expect(parseStrictCronoTime('00:32.45')).toBe(3245);
+    expect(parseStrictCronoTime('0:32.45')).toBeNull();
+    expect(parseStrictCronoTime('00:65.00')).toBeNull();
   });
 });

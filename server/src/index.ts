@@ -1,4 +1,6 @@
 import { existsSync, renameSync } from 'node:fs';
+import { networkInterfaces } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
 import { authConfigFromEnv } from './auth.ts';
@@ -31,5 +33,18 @@ else if (!process.env.AUTH_SECRET) console.warn('Aviso: sen AUTH_SECRET as sesi�
 const flag = (v?: string) => v === '1' || v === 'true';
 // HOST=0.0.0.0 para aceptar conexións de fóra (contedor); por defecto só desde este equipo.
 const host = process.env.HOST || '127.0.0.1';
-const app = buildApp(openDb(dbPath), { auth, trustProxy: flag(process.env.TRUST_PROXY) });
-app.listen({ port, host }).then(() => console.log(`Cronoauga en http://${host}:${port}`));
+const photosDir = process.env.PHOTOS_DIR ?? join(dirname(dbPath), 'photos');
+const app = buildApp(openDb(dbPath), {
+  auth,
+  trustProxy: flag(process.env.TRUST_PROXY),
+  cronoAuth: { initialPin: process.env.CRONO_PIN },
+  photosDir,
+});
+app.listen({ port, host }).then(() => {
+  console.log(`Cronoauga en http://${host}:${port}`);
+  // escoitando en todas as interfaces: amosar as URL da rede local (p. ex. para o móbil)
+  if (host === '0.0.0.0')
+    for (const a of Object.values(networkInterfaces()).flat())
+      if (a && a.family === 'IPv4' && !a.internal)
+        console.log(`  na rede local: http://${a.address}:${port}`);
+});

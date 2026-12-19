@@ -562,9 +562,13 @@ export function resultRows(db: Db): ResultRow[] {
   return all<Row>(
     db,
     `SELECT en.id AS entryId, s.id AS swimmerId, s.name, s.sex, s.category, s.out_of_competition AS ooc,
-            en.event_id AS eventId, r.time_cs AS timeCs, r.status
-     FROM entry en JOIN swimmer s ON s.id = en.swimmer_id LEFT JOIN result r ON r.entry_id = en.id
-     WHERE s.edition_id = ?`,
+            en.event_id AS eventId, r.time_cs AS timeCs, r.status, ee.foto_path AS photoFilename
+     FROM entry en
+     JOIN swimmer s ON s.id = en.swimmer_id
+     LEFT JOIN result r ON r.entry_id = en.id
+     LEFT JOIN heat_lane hl ON hl.entry_id = en.id
+     LEFT JOIN envio_estaxe ee ON ee.heat_id = hl.heat_id AND ee.estaxe = hl.lane
+     WHERE s.edition_id = ? AND (s.insitu = 0 OR s.insitu_confirmed = 1)`,
     getEdition(db).id,
   ).map(({ ooc, ...r }) => ({ ...(r as unknown as ResultRow), outOfCompetition: !!ooc }));
 }

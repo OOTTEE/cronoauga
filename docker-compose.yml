@@ -10,6 +10,7 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       DB_PATH: /data/cronoauga.sqlite
+      PHOTOS_DIR: /data/photos
       AUTH_REQUIRED: '1'
       # Detrás do proxy inverso: IP real e HTTPS desde X-Forwarded-*. Quítao se expós o porto directamente.
       TRUST_PROXY: '1'

@@ -32,6 +32,18 @@ export function BoardTable({ b, className = '' }: { b: Board; className?: string
             <td>{r.name}</td>
             <td className="center">
               {r.status !== 'OK' ? r.status : b.total ? formatTotal(r.timeCs!) : formatTime(r.timeCs)}
+              {r.photoFilename && (
+                <a
+                  href={`/api/secretary/crono/photos/${r.photoFilename}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="no-print photo-evidence-link"
+                  title="Ver foto de evidencia"
+                >
+                  {' '}
+                  📷
+                </a>
+              )}
             </td>
           </tr>
         ))}
