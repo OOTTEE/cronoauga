@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { formatTotal, parseStrictCronoTime, type Category, type Sex } from '@auga/shared';
 import { api } from '../api.ts';
 import { compressImage } from '../utils/compressImage.ts';
@@ -65,6 +65,7 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default function CronoPage() {
   const params = useParams<{ estaxe: string }>();
+  const navigate = useNavigate();
   const estaxe = Number(params.estaxe);
   const [lanes, setLanes] = useState<number | null>(null);
   const [session, setSession] = useState<CronoSessionState | null>(null);
@@ -186,6 +187,17 @@ export default function CronoPage() {
     es.onmessage = () => loadOctavilla();
     return () => es.close();
   }, [authorizedForEstaxe, loadOctavilla]);
+
+  async function onLogout() {
+    if (!confirm(`Saír da Estaxe ${estaxe} para entrar noutra estaxe?`)) return;
+    try {
+      await api('/api/crono/logout', { method: 'POST' });
+    } catch {
+      // aínda que falle a rede, saímos cara ao selector
+    }
+    setSession({ authenticated: false });
+    navigate('/crono');
+  }
 
   async function onSubmitPin(e: FormEvent) {
     e.preventDefault();
@@ -657,6 +669,12 @@ export default function CronoPage() {
           )}
         </>
       )}
+
+      <footer className="crono-footer">
+        <button type="button" className="crono-logout-btn" onClick={onLogout}>
+          Saír (cambiar estaxe)
+        </button>
+      </footer>
     </div>
   );
 }

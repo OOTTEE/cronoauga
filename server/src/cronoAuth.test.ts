@@ -150,4 +150,41 @@ describe('crono PIN auth (TASK-20)', () => {
       expect(res.statusCode).toBe(401);
     }
   });
+
+  it('logout limpa a cookie, elimina o dispositivo da estaxe e permite entrar noutra estaxe', async () => {
+    const app = buildApp(openDb(':memory:'), {
+      auth: secretaryAuth,
+      cronoAuth: { initialPin: '1234' },
+    });
+    const secCookie = await loginSecretary(app);
+
+    const login1 = await app.inject({
+      method: 'POST',
+      url: '/api/crono/pin',
+      payload: { pin: '1234', estaxe: 2 },
+    });
+    const cookie1 = String(login1.headers['set-cookie']).split(';')[0];
+
+    const out = await app.inject({
+      method: 'POST',
+      url: '/api/crono/logout',
+      headers: { cookie: cookie1 },
+    });
+    expect(out.statusCode).toBe(200);
+    expect(String(out.headers['set-cookie'])).toContain('Max-Age=0');
+
+    const devs = (
+      await app.inject({ url: '/api/secretary/crono/devices', headers: { cookie: secCookie } })
+    ).json();
+    expect(devs.lanes.find((l: { estaxe: number }) => l.estaxe === 2).devices).toHaveLength(0);
+
+    // Pode entrar noutra estaxe co PIN
+    const login2 = await app.inject({
+      method: 'POST',
+      url: '/api/crono/pin',
+      payload: { pin: '1234', estaxe: 5 },
+    });
+    expect(login2.statusCode).toBe(200);
+    expect(login2.json().estaxe).toBe(5);
+  });
 });

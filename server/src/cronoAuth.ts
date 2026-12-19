@@ -213,6 +213,16 @@ export function registerCronoAuth(app: FastifyInstance, db: Db, opts: CronoAuthO
     return { ok: true, estaxe, deviceId };
   });
 
+  app.post('/api/crono/logout', async (req, reply) => {
+    const session = getSession(req);
+    if (session) {
+      activeDeviceIds.delete(session.deviceId);
+      db.prepare('DELETE FROM crono_device WHERE device_id = ?').run(session.deviceId);
+    }
+    reply.header('Set-Cookie', buildCookie(req, '', 0));
+    return { ok: true };
+  });
+
   // Rutas exclusivas do secretario (protexidas polo hook de auth.ts)
   app.get('/api/secretary/crono/pin', async () => {
     const { pin, version } = getCronoPin(db, initialPin);

@@ -858,6 +858,19 @@ tr.dimmed td {
 .crono-conf {
   color: #35516d;
 }
+.crono-footer {
+  margin-top: auto;
+  padding-top: 1rem;
+  text-align: center;
+}
+.crono-logout-btn {
+  background: transparent;
+  color: #5b6b7d;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+}
 
 /* Panel de validación do secretario (TASK-24) */
 .validacion-table {
