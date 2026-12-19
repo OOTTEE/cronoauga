@@ -3,6 +3,7 @@
 ## 1. Xestión do PIN de evento
 - O PIN inicial vén da variable de contorno `CRONO_PIN` (por defecto `1234`).
 - En **Axustes → PIN de cronometradores** podes consultar ou cambiar o PIN (4 díxitos).
+- **QR de acceso**: en **Axustes → PIN de cronometradores → 🖨 QR de acceso para cronometradores** (`/qr-cronometradores`) imprímese unha folla A4 cun QR único que leva a `/crono` (cada cronometrador toca a súa estaxe), o PIN en grande (opcional) e os pasos. O QR usa o enderezo desde o que abres a páxina: ábrea desde o enderezo público ou o da rede local, non desde `localhost` (avísache se é así e podes editalo). Se cambias o PIN, volve imprimir a folla.
 - **Revocación**: cambiar o PIN invalida de inmediato todas as sesións de cronometradores emitidas co PIN anterior; os móbiles volverán pedir o novo PIN na seguinte petición.
 
 ## 2. Panel de validación (`Toma de tempos`)

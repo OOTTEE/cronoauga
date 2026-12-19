@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { Edition, FinalTimeRule } from '@auga/shared';
 import { api, useApi } from '../api.ts';
@@ -188,6 +189,11 @@ export default function AxustesPage() {
           Cambiar PIN
         </button>
         {pinMsg && <p className={pinMsg.startsWith('Erro') ? 'error' : 'ok'}>{pinMsg}</p>}
+        <p>
+          <Link className="button" to="/qr-cronometradores">
+            🖨 QR de acceso para cronometradores
+          </Link>
+        </p>
       </fieldset>
       <fieldset>
         <legend>Copia de seguridade</legend>

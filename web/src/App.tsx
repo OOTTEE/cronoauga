@@ -13,6 +13,7 @@ import ExposicionPage from './pages/ExposicionPage.tsx';
 import AxustesPage from './pages/AxustesPage.tsx';
 import CronoSelectPage from './pages/CronoSelectPage.tsx';
 import CronoPage from './pages/CronoPage.tsx';
+import CronoQrPage from './pages/CronoQrPage.tsx';
 
 const LINKS = [
   ['/', '1. Importar'],
@@ -86,6 +87,7 @@ export default function App() {
           <Route path="/validacion" element={<ValidacionPage />} />
           <Route path="/resultados" element={<ResultadosPage />} />
           <Route path="/axustes" element={<AxustesPage />} />
+          <Route path="/qr-cronometradores" element={<CronoQrPage />} />
         </Routes>
       </main>
     </>
