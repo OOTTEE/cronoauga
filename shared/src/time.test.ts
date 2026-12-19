@@ -25,6 +25,10 @@ describe('time', () => {
     expect(normalizeCronoTime('0:32.45')).toBe('00:32.45');
     expect(normalizeCronoTime('00:32,45')).toBe('00:32.45');
     expect(normalizeCronoTime('32.45')).toBe('00:32.45');
+    // Pantalla H:MM'SS"mmm: a terceira cifra descártase
+    expect(normalizeCronoTime(`0:01'05"239`)).toBe('01:05.23');
+    expect(normalizeCronoTime('0:00:34.567')).toBe('00:34.56');
+    expect(normalizeCronoTime(`0:75'00"000`)).toBeNull();
     expect(normalizeCronoTime('00:75.00')).toBeNull();
     expect(normalizeCronoTime('abc')).toBeNull();
     expect(normalizeCronoTime('')).toBeNull();

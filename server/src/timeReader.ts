@@ -24,7 +24,7 @@ export class FakeTimeReader implements TimeReader {
     this.result = {
       time: normalized,
       confidence: opts.confidence ?? (normalized ? 0.95 : 0),
-      raw: opts.raw ?? (rawTime ?? ''),
+      raw: opts.raw ?? rawTime ?? '',
       ...(opts.error ? { error: opts.error } : {}),
     };
   }
@@ -47,10 +47,35 @@ export interface ClaudeTimeReaderOptions {
 const DEFAULT_MODEL = 'claude-haiku-5-5';
 const DEFAULT_API_URL = 'https://api.anthropic.com/v1/messages';
 
-const PROMPT =
-  'Esta foto mostra un cronómetro dixital de piscina cun tempo no formato MM:SS.CC (minutos, segundos e centésimas). ' +
-  'Le o tempo principal mostrado na pantalla e devólveo usando a ferramenta report_stopwatch_time. ' +
-  'Se a pantalla está borrosa, tapada, con reflexos ou non se pode ler con seguridade, devolve legible=false e time=null en lugar de inventar.';
+/** Descrición da pantalla do cronómetro, común a todos os lectores. */
+const DISPLAY_FORMAT =
+  'Esta foto mostra un cronómetro dixital de piscina (pantalla LCD de sete segmentos). ' +
+  'Pode ter varias liñas (SPLIT, LAP e a principal): le a liña principal, a de abaixo e cos díxitos máis grandes; ' +
+  'a liña SPLIT de arriba adoita mostrar o mesmo tempo e serve para comprobalo. ' +
+  'O tempo está no formato H:MM\'SS"mmm: hai SEMPRE 5 díxitos GRANDES (horas 1 díxito, dous puntos, minutos 2 díxitos, apóstrofo, segundos 2 díxitos) ' +
+  'e despois das comiñas veñen as milésimas en díxitos PEQUENOS (3, o último pode ser moi pequeno ou estar tapado). ' +
+  'Un 1 de sete segmentos é estreito e pode parecer un oco: conta sempre 5 díxitos grandes e non movas ningún díxito pequeno aos grandes nin ao revés. ' +
+  'Exemplos: 0:01\'25"711 → large_digits "00125", small_digits "711"; 0:00\'13"981 → large_digits "00013", small_digits "981".';
+
+const UNREADABLE =
+  'Se a pantalla está borrosa, tapada, con reflexos ou non se pode ler con seguridade, devolve legible=false e os díxitos a null en lugar de inventar.';
+
+const LARGE_DESCRIPTION =
+  'Os 5 díxitos grandes HMMSS (horas, minutos, segundos), p. ex. "00125", ou null se é ilexible.';
+const SMALL_DESCRIPTION = 'Os díxitos pequenos das milésimas (2 ou 3), p. ex. "711", ou null se é ilexible.';
+
+/** Compón o tempo a partir dos díxitos grandes (HMMSS) e pequenos (milésimas); acepta tamén `time` directo. */
+export function rawTimeFromReading(r: Record<string, unknown>): string {
+  const large = typeof r.large_digits === 'string' ? r.large_digits.replace(/\D/g, '') : '';
+  const small = typeof r.small_digits === 'string' ? r.small_digits.replace(/\D/g, '') : '';
+  if (large || small) {
+    if (large.length !== 5 || small.length < 2) return `${large}|${small}`;
+    return `${large[0]}:${large.slice(1, 3)}:${large.slice(3)}.${small.slice(0, 3)}`;
+  }
+  return typeof r.time === 'string' ? r.time : '';
+}
+
+const PROMPT = `${DISPLAY_FORMAT} Usa a ferramenta report_stopwatch_time. ${UNREADABLE}`;
 
 const STOPWATCH_TOOL = {
   name: 'report_stopwatch_time',
@@ -58,10 +83,8 @@ const STOPWATCH_TOOL = {
   input_schema: {
     type: 'object',
     properties: {
-      time: {
-        type: ['string', 'null'],
-        description: 'Tempo en formato MM:SS.CC (p. ex. 00:32.45) ou null se é ilexible.',
-      },
+      large_digits: { type: ['string', 'null'], description: LARGE_DESCRIPTION },
+      small_digits: { type: ['string', 'null'], description: SMALL_DESCRIPTION },
       confidence: {
         type: 'number',
         minimum: 0,
@@ -73,7 +96,7 @@ const STOPWATCH_TOOL = {
         description: 'true se o tempo se le con claridade; false en caso contrario.',
       },
     },
-    required: ['time', 'confidence', 'legible'],
+    required: ['large_digits', 'small_digits', 'confidence', 'legible'],
   },
 };
 
@@ -196,7 +219,7 @@ export class ClaudeTimeReader implements TimeReader {
           return fail;
         }
 
-        const raw = typeof input.time === 'string' ? input.time : '';
+        const raw = rawTimeFromReading(input);
         const confidence = clampConfidence(input.confidence);
         const legible = input.legible !== false;
         const normalized = legible && raw ? normalizeCronoTime(raw) : null;
@@ -210,7 +233,9 @@ export class ClaudeTimeReader implements TimeReader {
         return result;
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        lastError = /abort|timeout/i.test(msg) ? 'Tempo de espera esgotado (timeout)' : 'Erro de rede coa API de Claude';
+        lastError = /abort|timeout/i.test(msg)
+          ? 'Tempo de espera esgotado (timeout)'
+          : 'Erro de rede coa API de Claude';
         if (attempt < this.maxRetries) continue;
       }
     }
@@ -249,7 +274,7 @@ function extractCliJson(stdout: string): Record<string, unknown> | null {
     if (obj.structured_output && typeof obj.structured_output === 'object') {
       return obj.structured_output as Record<string, unknown>;
     }
-    if ('time' in obj || 'legible' in obj) return obj;
+    if ('time' in obj || 'legible' in obj || 'large_digits' in obj) return obj;
     if (typeof obj.result === 'string') {
       const match = /\{[\s\S]*\}/.exec(obj.result);
       if (match) {
@@ -311,26 +336,16 @@ export class ClaudeCliTimeReader implements TimeReader {
 
   async read(image: Uint8Array, mimeType = 'image/jpeg'): Promise<TimeReadResult> {
     const startedAt = Date.now();
-    const ext =
-      mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
+    const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : 'jpg';
     const tmpDir = mkdtempSync(join(tmpdir(), 'cronoauga-cli-'));
     const imgPath = join(tmpDir, `crono.${ext}`);
     try {
       writeFileSync(imgPath, image);
       const prompt =
-        `Le a imaxe en "${imgPath}". Mostra un cronómetro dixital de piscina con formato MM:SS.CC. ` +
-        'Responde ÚNICAMENTE cun obxecto JSON válido coa forma {"time":"MM:SS.CC"|null,"confidence":0..1,"legible":true|false}. ' +
-        'Se non se le con seguridade, devolve legible=false e time=null sen inventar.';
-      const args = [
-        '-p',
-        prompt,
-        '--output-format',
-        'json',
-        '--allowedTools',
-        'Read',
-        '--add-dir',
-        tmpDir,
-      ];
+        `Le a imaxe en "${imgPath}". ${DISPLAY_FORMAT} ` +
+        'Responde ÚNICAMENTE cun obxecto JSON válido coa forma {"large_digits":"HMMSS"|null,"small_digits":"mmm"|null,"confidence":0..1,"legible":true|false}. ' +
+        UNREADABLE;
+      const args = ['-p', prompt, '--output-format', 'json', '--allowedTools', 'Read', '--add-dir', tmpDir];
       if (this.model) args.push('--model', this.model);
 
       const { stdout } = await this.runCli(this.bin, args, {
@@ -349,7 +364,7 @@ export class ClaudeCliTimeReader implements TimeReader {
         return fail;
       }
 
-      const raw = typeof parsed.time === 'string' ? parsed.time : '';
+      const raw = rawTimeFromReading(parsed);
       const confidence = clampConfidence(parsed.confidence);
       const legible = parsed.legible !== false;
       const normalized = legible && raw ? normalizeCronoTime(raw) : null;
@@ -394,10 +409,8 @@ const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1bet
 const DEFAULT_VERTEX_EXPRESS_BASE_URL = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
 
 const GEMINI_PROMPT =
-  'Esta foto mostra un cronómetro dixital de piscina cun tempo no formato MM:SS.CC (minutos, segundos e centésimas). ' +
-  'Le o tempo principal mostrado na pantalla e devolve un obxecto JSON cos campos time (formato MM:SS.CC ou null), ' +
-  'confidence (0..1) e legible (boolean). Se a pantalla está borrosa, tapada, con reflexos ou non se le con seguridade, ' +
-  'devolve legible=false e time=null en lugar de inventar.';
+  `${DISPLAY_FORMAT} Devolve un obxecto JSON cos campos large_digits, small_digits, ` +
+  `confidence (0..1) e legible (boolean). ${UNREADABLE}`;
 
 /**
  * Lector real coa API REST de Gemini (`generateContent` + visión + saída JSON estruturada).
@@ -480,7 +493,8 @@ export class GeminiTimeReader implements TimeReader {
         responseSchema: {
           type: 'OBJECT',
           properties: {
-            time: { type: 'STRING', nullable: true },
+            large_digits: { type: 'STRING', nullable: true, description: LARGE_DESCRIPTION },
+            small_digits: { type: 'STRING', nullable: true, description: SMALL_DESCRIPTION },
             confidence: { type: 'NUMBER' },
             legible: { type: 'BOOLEAN' },
           },
@@ -535,7 +549,7 @@ export class GeminiTimeReader implements TimeReader {
           return fail;
         }
 
-        const raw = typeof parsed.time === 'string' ? parsed.time : '';
+        const raw = rawTimeFromReading(parsed);
         const confidence = clampConfidence(parsed.confidence);
         const legible = parsed.legible !== false;
         const normalized = legible && raw ? normalizeCronoTime(raw) : null;

@@ -231,7 +231,11 @@ describe('TimeReader e endpoint /api/crono/:estaxe/read (TASK-23)', () => {
             candidates: [
               {
                 content: {
-                  parts: [{ text: '{"time":"0:32,45","confidence":0.93,"legible":true}' }],
+                  parts: [
+                    {
+                      text: '{"large_digits":"00125","small_digits":"711","confidence":0.93,"legible":true}',
+                    },
+                  ],
                 },
               },
             ],
@@ -243,7 +247,7 @@ describe('TimeReader e endpoint /api/crono/:estaxe/read (TASK-23)', () => {
     });
 
     const ok = await okReader.read(Buffer.from([0xff, 0xd8, 0xff, 0xd9]), 'image/jpeg');
-    expect(ok).toEqual({ time: '00:32.45', confidence: 0.93, raw: '0:32,45' });
+    expect(ok).toEqual({ time: '01:25.71', confidence: 0.93, raw: '0:01:25.711' });
     expect(capturedUrl).toContain('gemini-2.5-flash:generateContent');
     expect(capturedUrl).not.toContain('AIza-secret-test');
     expect(capturedHeaders['x-goog-api-key']).toBe('AIza-secret-test');
@@ -265,7 +269,9 @@ describe('TimeReader e endpoint /api/crono/:estaxe/read (TASK-23)', () => {
         vertexBody = String(init?.body ?? '');
         return new Response(
           JSON.stringify({
-            candidates: [{ content: { parts: [{ text: '{"time":"00:34.12","confidence":0.95,"legible":true}' }] } }],
+            candidates: [
+              { content: { parts: [{ text: '{"time":"00:34.12","confidence":0.95,"legible":true}' }] } },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );
@@ -290,7 +296,9 @@ describe('TimeReader e endpoint /api/crono/:estaxe/read (TASK-23)', () => {
         g3Body = String(init?.body ?? '');
         return new Response(
           JSON.stringify({
-            candidates: [{ content: { parts: [{ text: '{"time":"00:34.12","confidence":0.95,"legible":true}' }] } }],
+            candidates: [
+              { content: { parts: [{ text: '{"time":"00:34.12","confidence":0.95,"legible":true}' }] } },
+            ],
           }),
           { status: 200, headers: { 'Content-Type': 'application/json' } },
         );

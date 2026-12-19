@@ -58,18 +58,27 @@ export function parseStrictCronoTime(input: string): number | null {
 }
 
 /**
- * Normaliza lecturas do cronómetro (p. ex. "0:32.45", "00:32,45", "32.45") a "mm:ss.cc".
+ * Lecturas do cronómetro: `[H:]MM:SS.fff` ou `SS.ff`. As fraccións de 1–3 díxitos lense como
+ * décimas/centésimas/milésimas; a terceira cifra descártase (non se redondea), como no regulamento.
+ */
+const CRONO_RE = /^(?:(?:(\d{1,2}):)?(\d{1,2}):)?(\d{1,2})\.(\d{1,3})$/;
+
+/**
+ * Normaliza lecturas do cronómetro a "mm:ss.cc". Acepta o formato da pantalla `H:MM'SS"mmm`
+ * (p. ex. `0:01'05"237`), `0:01:05.237`, `00:32.45`, `0:32,45` ou `32.45`.
  * Devolve null se a cadea non é un tempo válido.
  */
 export function normalizeCronoTime(input: string): string | null {
-  const s = input.trim().replace(',', '.');
-  if (!s) return null;
-  // Rexeita díxitos soltos sen separador (evita que "12" ou texto ambiguo se interprete como tempo)
-  if (!/^(?:\d{1,2}:)?\d{1,2}\.\d{1,2}$/.test(s)) return null;
-  const parts = s.split(':');
-  if (parts.length === 2 && Number(parts[1]) >= 60) return null;
-  if (parts.length === 1 && Number(parts[0]) >= 60) return null;
-  const cs = parseTime(s);
-  if (cs == null || cs < 0 || cs >= 600_000) return null;
-  return formatTotal(cs);
+  const s = input
+    .replace(/\s+/g, '')
+    .replace(/["”″]|''/g, '.')
+    .replace(/['’′]/g, ':')
+    .replace(',', '.');
+  const m = CRONO_RE.exec(s);
+  if (!m) return null;
+  const [, h, min, sec, frac] = m;
+  if (Number(sec) >= 60 || (h !== undefined && Number(min) >= 60)) return null;
+  const cs = Math.floor(Number(frac.padEnd(3, '0')) / 10);
+  const total = ((Number(h ?? 0) * 60 + Number(min ?? 0)) * 60 + Number(sec)) * 100 + cs;
+  return total < 600_000 ? formatTotal(total) : null;
 }
