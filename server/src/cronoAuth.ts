@@ -19,6 +19,8 @@ export interface CronoAuthOptions {
   initialPin?: string;
   maxFails?: number;
   lockMs?: number;
+  /** Chamado ao desactivar a toma de tempos (p. ex. para pechar as conexións SSE abertas). */
+  onDisabled?: () => void;
 }
 
 export interface CronoDeviceInfo {
@@ -114,6 +116,11 @@ export function listDevicesByEstaxe(
   });
 }
 
+export const isCronoEnabled = (db: Db) =>
+  repo.getSetting(db, 'cronoEnabled', { enabled: true }).enabled;
+
+const DISABLED_ERROR = { error: 'Toma de tempos desactivada', disabled: true };
+
 export function registerCronoAuth(app: FastifyInstance, db: Db, opts: CronoAuthOptions = {}) {
   const maxFails = opts.maxFails ?? (Number(process.env.CRONO_PIN_MAX_FAILS) || 5);
   const lockMs = opts.lockMs ?? (Number(process.env.CRONO_PIN_LOCK_MS) || 60_000);
@@ -157,6 +164,10 @@ export function registerCronoAuth(app: FastifyInstance, db: Db, opts: CronoAuthO
     reply: FastifyReply,
     expectedEstaxe?: number,
   ): CronoSession | null => {
+    if (!isCronoEnabled(db)) {
+      reply.code(403).send(DISABLED_ERROR);
+      return null;
+    }
     const session = getSession(req);
     if (!session) {
       reply.code(401).send({ error: 'PIN requerido ou sesión revogada' });
@@ -171,7 +182,10 @@ export function registerCronoAuth(app: FastifyInstance, db: Db, opts: CronoAuthO
   };
 
   // Rutas públicas de acceso de cronometrador
-  app.get('/api/crono/config', async () => ({ lanes: repo.getEdition(db).lanes }));
+  app.get('/api/crono/config', async () => ({
+    lanes: repo.getEdition(db).lanes,
+    enabled: isCronoEnabled(db),
+  }));
 
   app.get('/api/crono/session', async (req) => {
     const session = getSession(req);
@@ -181,6 +195,7 @@ export function registerCronoAuth(app: FastifyInstance, db: Db, opts: CronoAuthO
   });
 
   app.post<{ Body: { pin?: string; estaxe?: number } }>('/api/crono/pin', async (req, reply) => {
+    if (!isCronoEnabled(db)) return reply.code(403).send(DISABLED_ERROR);
     const lanes = repo.getEdition(db).lanes;
     const estaxe = Number(req.body?.estaxe);
     if (!Number.isInteger(estaxe) || estaxe < 1 || estaxe > lanes)
@@ -234,6 +249,16 @@ export function registerCronoAuth(app: FastifyInstance, db: Db, opts: CronoAuthO
     if (!PIN_RE.test(pin)) return reply.code(400).send({ error: 'O PIN debe ter 4 díxitos' });
     const next = updateCronoPin(db, pin, initialPin);
     return { pin: next.pin, version: next.version };
+  });
+
+  app.get('/api/secretary/crono/enabled', async () => ({ enabled: isCronoEnabled(db) }));
+
+  app.put<{ Body: { enabled?: boolean } }>('/api/secretary/crono/enabled', async (req, reply) => {
+    if (typeof req.body?.enabled !== 'boolean')
+      return reply.code(400).send({ error: 'enabled debe ser true ou false' });
+    repo.setSetting(db, 'cronoEnabled', { enabled: req.body.enabled });
+    if (!req.body.enabled) opts.onDisabled?.();
+    return { enabled: req.body.enabled };
   });
 
   app.get('/api/secretary/crono/devices', async () => ({

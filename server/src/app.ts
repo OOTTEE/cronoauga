@@ -75,7 +75,14 @@ export function buildApp(db: Db, opts: AppOptions = {}) {
   // trustProxy: detrás dun proxy inverso, usar X-Forwarded-For/Proto (IP real e HTTPS para a cookie Secure).
   const app = Fastify({ bodyLimit: 20 * 1024 * 1024, trustProxy: opts.trustProxy ?? false });
   registerAuth(app, opts.auth ?? null); // antes das rutas: o hook protexe /api/*
-  const cronoAuth = registerCronoAuth(app, db, opts.cronoAuth);
+  const cronoAuth = registerCronoAuth(app, db, {
+    ...opts.cronoAuth,
+    onDisabled: () => {
+      for (const c of cronoClients.keys()) c.raw.end();
+      cronoClients.clear();
+      cronoAuth.activeDeviceIds.clear();
+    },
+  });
   const timeReader = opts.timeReader ?? createTimeReaderFromEnv();
   const minConfidence =
     opts.minConfidence ?? (Number(process.env.TIME_READER_MIN_CONFIDENCE) || 0.8);

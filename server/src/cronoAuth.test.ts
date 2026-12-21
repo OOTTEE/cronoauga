@@ -187,4 +187,29 @@ describe('crono PIN auth (TASK-20)', () => {
     expect(login2.statusCode).toBe(200);
     expect(login2.json().estaxe).toBe(5);
   });
+
+  it('desactivar a toma de tempos bloquea /api/crono/* sen revogar as sesións', async () => {
+    const app = buildApp(openDb(':memory:'), { auth: secretaryAuth, cronoAuth: { initialPin: '4321' } });
+    const login = () =>
+      app.inject({ method: 'POST', url: '/api/crono/pin', payload: { pin: '4321', estaxe: 1 } });
+    const cookie = String((await login()).headers['set-cookie']).split(';')[0];
+    const secCookie = await loginSecretary(app);
+    const toggle = (enabled: boolean) =>
+      app.inject({
+        method: 'PUT',
+        url: '/api/secretary/crono/enabled',
+        payload: { enabled },
+        headers: { cookie: secCookie },
+      });
+    const octavilla = () => app.inject({ url: '/api/crono/1/octavilla', headers: { cookie } });
+
+    await toggle(false);
+    expect((await app.inject('/api/crono/config')).json().enabled).toBe(false);
+    expect((await octavilla()).json()).toMatchObject({ disabled: true });
+    expect((await octavilla()).statusCode).toBe(403);
+    expect((await login()).statusCode).toBe(403);
+
+    await toggle(true);
+    expect((await octavilla()).statusCode).toBe(200);
+  });
 });
