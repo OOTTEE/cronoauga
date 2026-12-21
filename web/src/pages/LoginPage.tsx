@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { BrandMark } from '../components/BrandMark.tsx';
 import { api } from '../api.ts';
 
 export default function LoginPage({ onLogin }: { onLogin: () => void }) {
@@ -21,7 +22,9 @@ export default function LoginPage({ onLogin }: { onLogin: () => void }) {
   };
   return (
     <form className="login" onSubmit={submit}>
-      <h1>🏊 Cronoauga</h1>
+      <h1>
+        <BrandMark /> Cronoauga
+      </h1>
       <label>
         Usuario
         <input

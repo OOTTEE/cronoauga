@@ -2,6 +2,9 @@ import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import type { Edition, FinalTimeRule } from '@auga/shared';
 import { api, useApi } from '../api.ts';
+import { CronoToggle } from '../components/CronoToggle.tsx';
+import { Icon } from '../components/Icon.tsx';
+import { confirmDialog } from '../components/ConfirmDialog.tsx';
 
 interface Timing {
   rule: FinalTimeRule;
@@ -39,13 +42,19 @@ export default function AxustesPage() {
     await api('/api/edition', { method: 'PUT', json: edition });
     await api('/api/settings/timing', { method: 'PUT', json: timing });
     await api('/api/settings/display', { method: 'PUT', json: display });
-    flash('Axustes gardados ✔ (as categorías recalculáronse)');
+    flash('Axustes gardados (as categorías recalculáronse)');
   }
   async function restore(file: File) {
-    if (!confirm('Restaurar substitúe TODOS os datos actuais. Continuar?')) return;
+    if (
+      !(await confirmDialog('Restaurar substitúe TODOS os datos actuais.', {
+        confirmLabel: 'Restaurar',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await api('/api/backup', { method: 'POST', json: JSON.parse(await file.text()) });
-      flash('Copia restaurada ✔');
+      flash('Copia restaurada');
       ed.reload();
       tm.reload();
       ds.reload();
@@ -171,6 +180,7 @@ export default function AxustesPage() {
       </button>
       <fieldset>
         <legend>PIN de cronometradores</legend>
+        <CronoToggle />
         <p className="hint">
           PIN de 4 díxitos para acceder a <code>/crono</code> e <code>/crono/:estaxe</code>. Cambiar o PIN
           revoga todas as sesións de cronometradores anteriores.
@@ -191,14 +201,14 @@ export default function AxustesPage() {
         {pinMsg && <p className={pinMsg.startsWith('Erro') ? 'error' : 'ok'}>{pinMsg}</p>}
         <p>
           <Link className="button" to="/qr-cronometradores">
-            🖨 QR de acceso para cronometradores
+            <Icon name="print" /> QR de acceso para cronometradores
           </Link>
         </p>
       </fieldset>
       <fieldset>
         <legend>Copia de seguridade</legend>
         <a className="button" href="/api/backup">
-          ⬇ Descargar copia (JSON)
+          <Icon name="download" /> Descargar copia (JSON)
         </a>
         <label>
           Restaurar copia

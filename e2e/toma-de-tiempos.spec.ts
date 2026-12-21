@@ -130,7 +130,7 @@ test.describe.serial('Toma de tempos E2E (TASK-25)', () => {
         await expect(timeBox).toHaveValue('00:34.56');
         if (timeText !== '00:34.56') await timeBox.fill(timeText);
         await crono.getByRole('button', { name: /Confirmar e enviar/ }).click();
-        await expect(crono.getByTestId('crono-status')).toContainText('Pendiente');
+        await expect(crono.getByTestId('crono-status')).toContainText('Pendente');
       }
 
       // O secretario ve chegar os envíos sen recargar, valida ambos e aproba a serie
@@ -172,8 +172,8 @@ test.describe.serial('Toma de tempos E2E (TASK-25)', () => {
 
     const cronoEmpty = await openCronoWithPin(browser, fx.emptyLaneInHeat1);
     try {
-      await expect(cronoEmpty.page.getByText('Sin nadador en esta serie')).toBeVisible();
-      await cronoEmpty.page.getByRole('button', { name: /Añadir nadador in situ/ }).click();
+      await expect(cronoEmpty.page.getByText('Sen nadador nesta serie')).toBeVisible();
+      await cronoEmpty.page.getByRole('button', { name: /Engadir nadador in situ/ }).click();
       await cronoEmpty.page.getByLabel('Nome e apelidos').fill('Noa InSitu');
       await cronoEmpty.page.getByLabel('Sexo').selectOption('F');
       await cronoEmpty.page.getByLabel('Ano de nacemento').fill('1980');
@@ -267,6 +267,45 @@ test.describe.serial('Toma de tempos E2E (TASK-25)', () => {
       await cronoA.page.getByRole('button', { name: /Confirmar e enviar/ }).click();
 
       await expect(secPage.getByTestId(`panel-lane-${laneA}`)).toContainText('00:33.99');
+    } finally {
+      await cronoA.ctx.close();
+      await secCtx.close();
+    }
+  });
+
+  test('asistente de revisión: valida estaxe a estaxe co teclado e aproba a serie', async ({ browser }) => {
+    const secCtx = await browser.newContext();
+    const secPage = await secCtx.newPage();
+    await loginSecretary(secPage);
+    const fx = await prepareFixture(secPage);
+    const laneA = fx.heat1.lanes[0].lane;
+    const cronoA = await openCronoWithPin(browser, laneA);
+
+    try {
+      await cronoA.page.getByTestId('crono-photo-input').setInputFiles(FAKE_PHOTO);
+      await cronoA.page.getByRole('button', { name: /Confirmar e enviar/ }).click();
+      await expect(cronoA.page.getByTestId('crono-status')).toContainText('Pendente');
+
+      await secPage.getByRole('link', { name: 'Toma de tempos' }).click();
+      await secPage.getByRole('button', { name: 'Revisar serie' }).click();
+      const wizard = secPage.getByRole('dialog', { name: 'Asistente de revisión' });
+
+      // Estaxe A: envío pendente coa foto → Enter acepta a lectura e pasa á seguinte
+      await expect(wizard.locator(`img[alt="Foto do crono da estaxe ${laneA}"]`)).toBeAttached();
+      await expect(wizard.getByLabel('Tempo', { exact: true })).toHaveValue('00:34.56');
+      await secPage.keyboard.press('Enter');
+
+      // Estaxe B: sen envío → o secretario teclea o tempo e valida con Enter
+      await expect(wizard).toContainText('Esperando envío do cronometrador');
+      await wizard.getByLabel('Tempo', { exact: true }).fill('00:40.00');
+      await wizard.getByLabel('Tempo', { exact: true }).press('Enter');
+
+      // Resumo: Enter aproba e o asistente continúa coa seguinte serie con nadadores
+      await expect(wizard).toContainText('Serie revisada');
+      await secPage.keyboard.press('Enter');
+      await expect(wizard).toContainText(fx.heatAfterEmpty.title);
+      await secPage.keyboard.press('Escape');
+      await expect(secPage.getByTestId('panel-heat-title')).toContainText(fx.heatAfterEmpty.title);
     } finally {
       await cronoA.ctx.close();
       await secCtx.close();

@@ -3,6 +3,10 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { formatTotal, parseStrictCronoTime, type Category, type Sex } from '@auga/shared';
 import { api } from '../api.ts';
 import { compressImage } from '../utils/compressImage.ts';
+import { CronoDisabled, isDisabledError } from '../components/CronoDisabled.tsx';
+import { BrandMark } from '../components/BrandMark.tsx';
+import { confirmDialog } from '../components/ConfirmDialog.tsx';
+import { Icon } from '../components/Icon.tsx';
 
 interface CronoSessionState {
   authenticated: boolean;
@@ -57,8 +61,8 @@ interface WakeLockSentinelLike {
 }
 
 const STATUS_LABEL: Record<string, string> = {
-  sin_enviar: 'Sin enviar',
-  pendiente: 'Pendiente de validar',
+  sin_enviar: 'Sen enviar',
+  pendiente: 'Pendente de validar',
   validado: 'Validado',
   rechazado: 'Esperando (rexeitado — reenviar)',
 };
@@ -69,6 +73,7 @@ export default function CronoPage() {
   const estaxe = Number(params.estaxe);
   const [lanes, setLanes] = useState<number | null>(null);
   const [session, setSession] = useState<CronoSessionState | null>(null);
+  const [disabled, setDisabled] = useState(false);
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState('');
   const [submittingPin, setSubmittingPin] = useState(false);
@@ -98,10 +103,11 @@ export default function CronoPage() {
   const checkSession = useCallback(async () => {
     try {
       const [cfg, ses] = await Promise.all([
-        api<{ lanes: number }>('/api/crono/config'),
+        api<{ lanes: number; enabled: boolean }>('/api/crono/config'),
         api<CronoSessionState>('/api/crono/session'),
       ]);
       setLanes(cfg.lanes);
+      setDisabled(!cfg.enabled);
       setSession(ses);
     } catch (e) {
       setPinError((e as Error).message);
@@ -128,7 +134,9 @@ export default function CronoPage() {
       }
     } catch (e) {
       const msg = (e as Error).message;
-      if (/PIN|revogada|401/i.test(msg)) {
+      if (isDisabledError(msg)) {
+        setDisabled(true);
+      } else if (/PIN|revogada|401/i.test(msg)) {
         setSession({ authenticated: false });
       } else {
         setActionError(msg);
@@ -180,16 +188,19 @@ export default function CronoPage() {
 
   // Canal SSE en tempo real + reconexión automática
   useEffect(() => {
-    if (!authorizedForEstaxe) return;
+    if (!authorizedForEstaxe || disabled) return;
     loadOctavilla();
     const es = new EventSource('/api/crono/stream');
     es.onopen = () => loadOctavilla();
     es.onmessage = () => loadOctavilla();
+    // se o servidor pecha o canal (p. ex. toma de tempos desactivada), a octavilla detecta o motivo
+    es.onerror = () => loadOctavilla();
     return () => es.close();
-  }, [authorizedForEstaxe, loadOctavilla]);
+  }, [authorizedForEstaxe, disabled, loadOctavilla]);
 
   async function onLogout() {
-    if (!confirm(`Saír da Estaxe ${estaxe} para entrar noutra estaxe?`)) return;
+    if (!(await confirmDialog(`Saír da estaxe ${estaxe} para entrar noutra?`, { confirmLabel: 'Saír' })))
+      return;
     try {
       await api('/api/crono/logout', { method: 'POST' });
     } catch {
@@ -211,7 +222,9 @@ export default function CronoPage() {
       setPin('');
       await checkSession();
     } catch (err) {
-      setPinError((err as Error).message);
+      const msg = (err as Error).message;
+      if (isDisabledError(msg)) setDisabled(true);
+      setPinError(msg);
     } finally {
       setSubmittingPin(false);
     }
@@ -343,6 +356,8 @@ export default function CronoPage() {
     );
   }
 
+  if (disabled) return <CronoDisabled onRetry={checkSession} />;
+
   if (!session) {
     return (
       <div className="crono-shell">
@@ -355,6 +370,9 @@ export default function CronoPage() {
     return (
       <div className="crono-shell">
         <header className="crono-header">
+          <span className="crono-brand">
+            <BrandMark /> Cronoauga
+          </span>
           <h1>Estaxe {estaxe}</h1>
           <p className="crono-subtitle">Introduce o PIN do evento (4 díxitos)</p>
         </header>
@@ -381,11 +399,7 @@ export default function CronoPage() {
               {pinError}
             </p>
           )}
-          <button
-            type="submit"
-            className="crono-btn primary"
-            disabled={submittingPin || pin.length !== 4}
-          >
+          <button type="submit" className="crono-btn primary" disabled={submittingPin || pin.length !== 4}>
             {submittingPin ? 'Comprobando…' : 'Entrar'}
           </button>
         </form>
@@ -400,7 +414,9 @@ export default function CronoPage() {
   return (
     <div className="crono-shell">
       <header className="crono-header">
-        <div className="crono-badge-estaxe">Estaxe {estaxe}</div>
+        <div className="crono-badge-estaxe">
+          Estaxe <strong>{estaxe}</strong>
+        </div>
         {octavilla?.active && octavilla.event && octavilla.heat ? (
           <>
             <h1 className="crono-event-title">{octavilla.event.name}</h1>
@@ -438,21 +454,17 @@ export default function CronoPage() {
                   <span>{octavilla.swimmer.category}</span>
                   {octavilla.swimmer.insitu && (
                     <span className="crono-pill">
-                      In situ{octavilla.swimmer.insituConfirmed ? ' ✔' : ' (pendente)'}
+                      In situ{octavilla.swimmer.insituConfirmed ? ' · confirmado' : ' · pendente'}
                     </span>
                   )}
                 </div>
               </div>
             ) : (
               <div className="crono-empty-lane">
-                <p className="crono-empty-text">Sin nadador en esta serie</p>
+                <p className="crono-empty-text">Sen nadador nesta serie</p>
                 {!showInSitu ? (
-                  <button
-                    type="button"
-                    className="crono-btn secondary"
-                    onClick={() => setShowInSitu(true)}
-                  >
-                    + Añadir nadador in situ
+                  <button type="button" className="crono-btn secondary" onClick={() => setShowInSitu(true)}>
+                    <Icon name="plus" /> Engadir nadador in situ
                   </button>
                 ) : (
                   <form className="crono-insitu-form" onSubmit={submitInSitu}>
@@ -494,11 +506,7 @@ export default function CronoPage() {
                       <button type="submit" className="crono-btn primary" disabled={savingInSitu}>
                         {savingInSitu ? 'Gardando…' : 'Gardar nadador'}
                       </button>
-                      <button
-                        type="button"
-                        className="crono-btn"
-                        onClick={() => setShowInSitu(false)}
-                      >
+                      <button type="button" className="crono-btn" onClick={() => setShowInSitu(false)}>
                         Cancelar
                       </button>
                     </div>
@@ -527,7 +535,9 @@ export default function CronoPage() {
 
           {octavilla.swimmer && locked && (
             <div className="crono-card crono-locked" data-testid="crono-locked">
-              <strong>🔒 Octavilla validada polo secretario</strong>
+              <strong>
+                <Icon name="lock" /> Octavilla validada polo secretario
+              </strong>
               <p className="crono-subtitle">
                 Agarda á seguinte serie (ou a que o secretario desbloquee esta estaxe).
               </p>
@@ -538,7 +548,13 @@ export default function CronoPage() {
             <div className="crono-card">
               {/* Captura de foto do crono */}
               <label className="crono-btn primary crono-camera-btn">
-                {readingPhoto ? 'Lendo cronómetro…' : '📷 Facer foto ao crono'}
+                {readingPhoto ? (
+                  'Lendo cronómetro…'
+                ) : (
+                  <>
+                    <Icon name="camera" /> Facer foto ao crono
+                  </>
+                )}
                 <input
                   type="file"
                   accept="image/*"
@@ -555,13 +571,12 @@ export default function CronoPage() {
                 <form className="crono-proposal" onSubmit={sendTimeEnvio}>
                   <div className="crono-proposal-head">
                     <span>Tempo proposto</span>
-                    <span className="crono-conf">
-                      Confianza: {Math.round(proposal.confidence * 100)}%
-                    </span>
+                    <span className="crono-conf">Confianza: {Math.round(proposal.confidence * 100)}%</span>
                   </div>
                   {proposal.lowConfidence && (
                     <p className="crono-warn" role="alert">
-                      ⚠ Revisar: lectura con confianza baixa. Comproba o crono antes de confirmar.
+                      <Icon name="warning" /> Revisar: lectura con confianza baixa. Comproba o crono antes de
+                      confirmar.
                     </p>
                   )}
                   <input
@@ -573,7 +588,7 @@ export default function CronoPage() {
                     required
                   />
                   <button type="submit" className="crono-btn success" disabled={savingEnvio}>
-                    {savingEnvio ? 'Enviando…' : '✔ Confirmar e enviar'}
+                    {savingEnvio ? 'Enviando…' : 'Confirmar e enviar'}
                   </button>
                 </form>
               )}
@@ -592,7 +607,7 @@ export default function CronoPage() {
                         }
                       }}
                     >
-                      ⌨ Introducir tempo a man
+                      <Icon name="edit" /> Introducir tempo a man
                     </button>
                   ) : (
                     <form className="crono-manual-form" onSubmit={sendTimeEnvio}>
@@ -611,11 +626,7 @@ export default function CronoPage() {
                         <button type="submit" className="crono-btn success" disabled={savingEnvio}>
                           {savingEnvio ? 'Enviando…' : 'Enviar tempo'}
                         </button>
-                        <button
-                          type="button"
-                          className="crono-btn"
-                          onClick={() => setShowManual(false)}
-                        >
+                        <button type="button" className="crono-btn" onClick={() => setShowManual(false)}>
                           Cancelar
                         </button>
                       </div>

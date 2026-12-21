@@ -50,7 +50,7 @@ export default function OctavillasPage() {
     setCfg({ ...cfg, [k]: v });
   const save = async () => {
     await api('/api/settings/timingSheet', { method: 'PUT', json: cfg });
-    setStatus('Gardado ✔');
+    setStatus('Gardado');
     setTimeout(() => setStatus(''), 2000);
   };
   const list = (heats ?? []).filter((h) => !eventId || h.eventId === eventId);

@@ -11,6 +11,8 @@ import {
 import { api, useApi } from '../api.ts';
 import { PrintButton } from '../components/PrintButton.tsx';
 import type { Heat, Lane } from '../types.ts';
+import { Icon } from '../components/Icon.tsx';
+import { confirmDialog } from '../components/ConfirmDialog.tsx';
 
 /** Nadador collido para mover (arrastrando ou tocando o nome e despois o destino). */
 interface Picked {
@@ -70,11 +72,11 @@ export default function SeriesPage() {
   const generate = async (eventId?: number) => {
     if (
       heats.data?.some((h) => !h.locked && (!eventId || h.eventId === eventId)) &&
-      !confirm('Rexenerar as series non bloqueadas?')
+      !(await confirmDialog('Rexenerar as series non bloqueadas?', { confirmLabel: 'Rexenerar' }))
     )
       return;
     if (await edit('/api/heats/generate', { method: 'POST', json: { strategy, eventId } }))
-      setNotice({ kind: 'info', text: 'Series xeradas. As bloqueadas 🔒 non se tocaron.' });
+      setNotice({ kind: 'info', text: 'Series xeradas. As bloqueadas non se tocaron.' });
   };
   const toggleLock = async (h: Heat) => {
     await api(`/api/heats/${h.id}`, { method: 'PATCH', json: { locked: !h.locked } });
@@ -123,10 +125,10 @@ export default function SeriesPage() {
     if (target && moved)
       setNotice(
         mismatch(target, moved)
-          ? { kind: 'warn', text: `${mismatch(target, moved)} As series editadas quedaron bloqueadas 🔒.` }
+          ? { kind: 'warn', text: `${mismatch(target, moved)} As series editadas quedaron bloqueadas.` }
           : {
               kind: 'info',
-              text: `${moved.name} → ${target.title}, estaxe ${moved.lane}. Series bloqueadas 🔒.`,
+              text: `${moved.name} → ${target.title}, estaxe ${moved.lane}. Series bloqueadas.`,
             },
       );
   }
@@ -203,7 +205,7 @@ export default function SeriesPage() {
         <p className="hint">
           Arrastra un nome (ou tócao e despois toca o destino) a unha estaxe ou á cabeceira dunha serie da
           mesma proba. A liña azul marca onde entra; os demais desprázanse, ninguén é substituído. As series
-          editadas bloquéanse 🔒 para que rexenerar non as desfaga.
+          editadas bloquéanse para que rexenerar non as desfaga.
           {picked && (
             <>
               {' '}
@@ -299,7 +301,7 @@ export default function SeriesPage() {
                                 toggleLock(h);
                               }}
                             >
-                              {h.locked ? '🔒' : '🔓'}
+                              <Icon name={h.locked ? 'lock' : 'unlock'} />
                             </button>
                           </span>
                         </th>

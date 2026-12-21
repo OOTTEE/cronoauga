@@ -38,8 +38,17 @@ export default function ExposicionPage() {
     <div className="display" onDoubleClick={() => document.documentElement.requestFullscreen?.()}>
       <header>
         <span>{cfg?.title || edition?.name}</span>
-        <span>{pages.length ? `${(i % pages.length) + 1}/${pages.length}` : ''}</span>
+        <span className="display-count">
+          {pages.length ? `${(i % pages.length) + 1}/${pages.length}` : ''}
+        </span>
       </header>
+      {pages.length > 1 && pages.length <= 40 && (
+        <div className="display-rope" aria-hidden="true">
+          {pages.map((p, k) => (
+            <span key={p.key} className={k === i % pages.length ? 'on' : ''} />
+          ))}
+        </div>
+      )}
       {page ? <BoardTable b={page} /> : <p className="waiting">Agardando resultados…</p>}
     </div>
   );

@@ -1,0 +1,215 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T14:16:54.552179+00:00",
+  "title": "Design System: Cronoauga",
+  "extensions": {
+    "colorMeta": {
+      "lane-teal": {
+        "role": "primary",
+        "displayName": "Lane teal",
+        "canonical": "#0b5d74",
+        "tonalRamp": [
+          "#052f3c",
+          "#073f50",
+          "#094d61",
+          "#0b5d74",
+          "#3a8296",
+          "#8fb3bf",
+          "#c6e3ea",
+          "#e0f0f4"
+        ]
+      },
+      "float-yellow": {
+        "role": "secondary",
+        "displayName": "Float yellow",
+        "canonical": "#f2c230",
+        "tonalRamp": [
+          "#3d2c00",
+          "#5c4300",
+          "#6b4e00",
+          "#dcae1c",
+          "#f2c230",
+          "#f6d469",
+          "#fae6a3",
+          "#fdf1c8"
+        ]
+      },
+      "pool-water": {
+        "role": "neutral",
+        "displayName": "Pool water",
+        "canonical": "#eef6f8",
+        "tonalRamp": [
+          "#0d1b24",
+          "#46606b",
+          "#7d97a1",
+          "#a9c7d0",
+          "#cfe2e8",
+          "#eef6f8",
+          "#f5fafb",
+          "#ffffff"
+        ]
+      },
+      "deep-shell": {
+        "role": "primary",
+        "displayName": "Deep shell",
+        "canonical": "#073f50"
+      },
+      "rejected": {
+        "role": "tertiary",
+        "displayName": "Rejected red",
+        "canonical": "#d23a26"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "h1 de páxina."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "h2, series."
+      },
+      "time": {
+        "displayName": "Time",
+        "purpose": "Tempos e números de estaxe."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Interface xeral."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Cabeceiras de táboa e dt."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-lg",
+        "value": "0 18px 40px rgb(5 47 60 / 22%)",
+        "purpose": "Diálogos, drawer, toasts."
+      },
+      {
+        "name": "ring",
+        "value": "0 0 0 3px rgb(242 194 48 / 75%)",
+        "purpose": "Foco visible."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Drawer e toasts (0.2s)."
+      },
+      {
+        "name": "state",
+        "value": "0.15s",
+        "purpose": "Cambios de cor/borde en controis."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "900px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Aprobar serie</button>",
+      "css": ".ds-btn{font:600 1rem/1.2 Barlow,system-ui,sans-serif;min-height:2.75rem;padding:.4rem 1.1rem;border-radius:999px;border:1.5px solid #0b5d74;cursor:pointer;transition:background .15s}.ds-btn:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(242 194 48/75%)}.ds-btn:active{transform:translateY(1px)}.ds-btn-primary{background:#0b5d74;color:#fff}.ds-btn-primary:hover{background:#094d61}"
+    },
+    {
+      "name": "Accent Button",
+      "kind": "button",
+      "refersTo": "button-accent",
+      "description": "Revisar / atención.",
+      "html": "<button class=\"ds-btn-accent\">Revisar serie</button>",
+      "css": ".ds-btn-accent{font:600 1rem/1.2 Barlow,system-ui,sans-serif;min-height:2.75rem;padding:.4rem 1.1rem;border-radius:999px;border:1.5px solid #f2c230;background:#f2c230;color:#0d1b24;cursor:pointer}.ds-btn-accent:hover{background:#dcae1c}.ds-btn-accent:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(7 63 80/40%)}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Accións secundarias.",
+      "html": "<button class=\"ds-btn-sec\">Correxir</button>",
+      "css": ".ds-btn-sec{font:600 1rem/1.2 Barlow,system-ui,sans-serif;min-height:2.75rem;padding:.4rem 1.1rem;border-radius:999px;border:1.5px solid #0b5d74;background:#fff;color:#0b5d74;cursor:pointer}.ds-btn-sec:hover{background:#e0f0f4}.ds-btn-sec:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(242 194 48/75%)}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "description": "Campo de texto.",
+      "html": "<input class=\"ds-input\" placeholder=\"00:34.56\">",
+      "css": ".ds-input{font:400 1rem Barlow,system-ui,sans-serif;min-height:2.75rem;padding:.4rem .7rem;border:1px solid #a9c7d0;border-radius:8px;background:#fff;color:#0d1b24}.ds-input:focus{outline:none;border-color:#0b5d74;box-shadow:0 0 0 3px rgb(242 194 48/75%)}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pending",
+      "description": "Estado de estaxe.",
+      "html": "<span class=\"ds-pill ds-pend\">Pendente</span> <span class=\"ds-pill ds-ok\">Validado</span>",
+      "css": ".ds-pill{display:inline-block;padding:.2rem .7rem;border-radius:999px;font:700 .85rem Barlow,sans-serif}.ds-pend{background:#fdf1c8;color:#6b4e00}.ds-ok{background:#d9eef3;color:#073f50}"
+    },
+    {
+      "name": "Lane Rope",
+      "kind": "custom",
+      "description": "Progreso da serie: un flotador por estaxe.",
+      "html": "<ol class=\"ds-rope\"><li class=\"ds-f ok\">1</li><li class=\"ds-f pe\">2</li><li class=\"ds-f wa\">3</li><li class=\"ds-f em\">4</li></ol>",
+      "css": ".ds-rope{display:flex;gap:.3rem;list-style:none;margin:0;padding:.6rem .9rem;background:#fff;border:1px solid #cfe2e8;border-radius:999px}.ds-f{flex:1;height:1.75rem;display:grid;place-items:center;border-radius:999px;border:2px solid transparent;font:700 .95rem 'Barlow Condensed',sans-serif}.ok{background:#0b5d74;color:#fff}.pe{background:#f2c230;color:#0d1b24}.wa{background:#eef3f5;border-color:#8fb3bf;color:#46606b}.em{border:2px dashed #a9c7d0;color:#7d97a1}"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Barra superior de escritorio.",
+      "html": "<nav class=\"ds-nav\"><b>CRONOAUGA</b><a>2. Inscritos</a><a class=\"on\">Toma de tempos</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:1.25rem;height:4rem;padding:0 1.5rem;background:#073f50;color:#d3e9ef;font:500 1rem Barlow,sans-serif}.ds-nav b{font:700 1.45rem 'Barlow Condensed',sans-serif;letter-spacing:.04em;color:#fff}.ds-nav a{height:100%;display:flex;align-items:center;padding:0 .65rem}.ds-nav a:hover{color:#fff}.ds-nav a.on{color:#fff;font-weight:600;box-shadow:inset 0 -3px 0 #f2c230}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Corcheras",
+    "overview": "Cronoauga reads like the pool it serves. The ground is pool water: a pale, cool tint of blue-green. The shell is the deep teal of the water at the deep end. Float yellow marks what is selected and what is waiting for a decision, the way the coloured floats of a lane rope mark the 5 m and 15 m points. Titles, lane numbers and times are set in Barlow Condensed, the voice of a pool scoreboard. Everything else uses plain Barlow.",
+    "keyCharacteristics": [
+      "A deep-teal top bar with horizontal navigation; the active section is underlined in float yellow.",
+      "Pill buttons everywhere; teal for the main action, yellow for \"review/attention\".",
+      "Times and lane numbers in condensed figures, always tabular and right-aligned.",
+      "Lane states share one vocabulary: validated, pending, waiting, rejected, empty."
+    ],
+    "rules": [
+      {
+        "name": "The Yellow Carries Ink Rule",
+        "body": "Float yellow never carries white text; on yellow, text is always ink.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Is News Rule",
+        "body": "Red appears only for rejected, error or destructive actions. It is never decoration.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do use the `--st-*` pairs for every lane or submission state, in every view.",
+      "Do set times and lane numbers in Barlow Condensed with `tabular-nums`, right-aligned.",
+      "Do use `confirmDialog` for any confirmation, with `danger: true` on destructive actions.",
+      "Do keep touch targets at 3.5rem or more in `/crono`."
+    ],
+    "donts": [
+      "Don't put white text on float yellow (#f2c230).",
+      "Don't use red outside errors, rejections and destructive actions; no red floats as decoration.",
+      "Don't use emoji or glyphs (✔ ▶ 🔒 ←) as icons; use `Icon`.",
+      "Don't put small uppercase labels above headings (eyebrows).",
+      "Don't add shadows to static cards; separate them with a line border."
+    ]
+  }
+}

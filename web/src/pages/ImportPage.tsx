@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatTime } from '@auga/shared';
 import { api } from '../api.ts';
+import { Icon } from '../components/Icon.tsx';
 
 interface Preview {
   rows: {
@@ -64,7 +65,11 @@ export default function ImportPage() {
             <ul className="issues">
               {preview.issues.map((i, k) => (
                 <li key={k} className={i.level}>
-                  {i.level === 'error' ? '⛔' : '⚠️'} Fila {i.row}: {i.message}
+                  <Icon
+                    name={i.level === 'error' ? 'error' : 'warning'}
+                    label={i.level === 'error' ? 'Erro' : 'Aviso'}
+                  />{' '}
+                  Fila {i.row}: {i.message}
                 </li>
               ))}
             </ul>
@@ -72,32 +77,34 @@ export default function ImportPage() {
           <button className="primary" disabled={!preview.rows.length} onClick={commit}>
             Confirmar importación
           </button>
-          <table>
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Nacemento</th>
-                <th>Sexo</th>
-                <th>Colectivo</th>
-                <th>Probas (marca)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {preview.rows.map((r, i) => (
-                <tr key={i}>
-                  <td>{r.name}</td>
-                  <td>{r.birthDate}</td>
-                  <td>{r.sex}</td>
-                  <td>{r.collective}</td>
-                  <td>
-                    {r.events
-                      .map((e) => `${e.eventName}${e.seedCs ? ` (${formatTime(e.seedCs)})` : ''}`)
-                      .join(', ')}
-                  </td>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Nacemento</th>
+                  <th>Sexo</th>
+                  <th>Colectivo</th>
+                  <th>Probas (marca)</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {preview.rows.map((r, i) => (
+                  <tr key={i}>
+                    <td>{r.name}</td>
+                    <td>{r.birthDate}</td>
+                    <td>{r.sex}</td>
+                    <td>{r.collective}</td>
+                    <td>
+                      {r.events
+                        .map((e) => `${e.eventName}${e.seedCs ? ` (${formatTime(e.seedCs)})` : ''}`)
+                        .join(', ')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

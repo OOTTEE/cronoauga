@@ -4,6 +4,8 @@ import { api, useApi } from '../api.ts';
 import { PrintButton } from '../components/PrintButton.tsx';
 import { SwimmerForm } from '../components/SwimmerForm.tsx';
 import type { Swimmer } from '../types.ts';
+import { Icon } from '../components/Icon.tsx';
+import { confirmDialog } from '../components/ConfirmDialog.tsx';
 
 export default function InscritosPage() {
   const swimmers = useApi<Swimmer[]>('/api/swimmers');
@@ -31,7 +33,12 @@ export default function InscritosPage() {
   }
 
   async function remove(s: Swimmer) {
-    if (!confirm(`Eliminar a ${s.name}? Bórranse tamén as súas inscricións, estaxes nas series e tempos.`))
+    if (
+      !(await confirmDialog(
+        `Eliminar a ${s.name}? Bórranse tamén as súas inscricións, estaxes nas series e tempos.`,
+        { confirmLabel: 'Eliminar', danger: true },
+      ))
+    )
       return;
     await api(`/api/swimmers/${s.id}`, { method: 'DELETE' });
     swimmers.reload();
@@ -39,11 +46,11 @@ export default function InscritosPage() {
 
   async function removeAll() {
     const n = swimmers.data?.length ?? 0;
-    const answer = prompt(
-      `Vas eliminar as ${n} persoas inscritas, coas súas series e tempos. Non se pode desfacer.\n` +
-        'Escribe BORRAR para confirmar.',
+    const ok = await confirmDialog(
+      `Vas eliminar as ${n} persoas inscritas, coas súas series e tempos. Non se pode desfacer.`,
+      { confirmLabel: 'Eliminar todos', danger: true, typeToConfirm: 'BORRAR' },
     );
-    if (answer?.trim().toUpperCase() !== 'BORRAR') return;
+    if (!ok) return;
     await api('/api/swimmers?confirm=all', { method: 'DELETE' });
     setEditing(undefined);
     swimmers.reload();
@@ -76,10 +83,10 @@ export default function InscritosPage() {
             </option>
           ))}
         </select>
-        <span>{list.length} persoas</span>
+        <span className="count">{list.length} persoas</span>
         <PrintButton />
         <button className="primary" onClick={() => setEditing(null)}>
-          + Engadir inscrito/a
+          <Icon name="plus" /> Engadir inscrito/a
         </button>
         <button className="danger" onClick={removeAll} disabled={!swimmers.data?.length}>
           Eliminar todos
@@ -96,66 +103,72 @@ export default function InscritosPage() {
           }}
         />
       )}
-      <table className="print-table">
-        <thead>
-          <tr>
-            <th colSpan={4} className="print-caption">
-              Listaxe de persoas inscritas
-            </th>
-            <th colSpan={(events?.length ?? 0) + 1} className="no-print" />
-          </tr>
-          <tr>
-            <th>Nome</th>
-            <th>Ano</th>
-            <th>Sexo</th>
-            <th>Categoría</th>
-            {events?.map((e) => (
-              <th key={e.id} className="no-print">
-                {e.name.replace('50m ', '')}
+      <div className="table-wrap">
+        <table className="print-table">
+          <thead>
+            <tr>
+              <th colSpan={4} className="print-caption">
+                Listaxe de persoas inscritas
               </th>
-            ))}
-            <th className="no-print" />
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((s) => (
-            <tr key={s.id}>
-              <td>
-                {s.name}
-                {s.outOfCompetition && <span className="badge">fóra de concurso</span>}
-              </td>
-              <td className="center">{s.birthDate?.slice(0, 4) ?? ''}</td>
-              <td>{SEX_LABEL[s.sex]}</td>
-              <td>
-                <span className="only-print">{s.category}</span>
-                <select
-                  className="no-print"
-                  aria-label={`Categoría de ${s.name}`}
-                  value={s.category}
-                  onChange={(e) => setCat(s, e.target.value as Category)}
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </td>
-              {events?.map((e) => (
-                <td key={e.id} className="no-print center">
-                  {s.entries.some((x) => x.eventId === e.id) ? '✔' : ''}
-                </td>
-              ))}
-              <td className="no-print nowrap">
-                <button className="small" aria-label={`Editar ${s.name}`} onClick={() => setEditing(s)}>
-                  Editar
-                </button>{' '}
-                <button className="small danger" aria-label={`Eliminar ${s.name}`} onClick={() => remove(s)}>
-                  Eliminar
-                </button>
-              </td>
+              <th colSpan={(events?.length ?? 0) + 1} className="no-print" />
             </tr>
-          ))}
-        </tbody>
-      </table>
+            <tr>
+              <th>Nome</th>
+              <th>Ano</th>
+              <th>Sexo</th>
+              <th>Categoría</th>
+              {events?.map((e) => (
+                <th key={e.id} className="no-print">
+                  {e.name.replace('50m ', '')}
+                </th>
+              ))}
+              <th className="no-print" />
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((s) => (
+              <tr key={s.id}>
+                <td>
+                  {s.name}
+                  {s.outOfCompetition && <span className="badge">fóra de concurso</span>}
+                </td>
+                <td className="center">{s.birthDate?.slice(0, 4) ?? ''}</td>
+                <td>{SEX_LABEL[s.sex]}</td>
+                <td>
+                  <span className="only-print">{s.category}</span>
+                  <select
+                    className="no-print"
+                    aria-label={`Categoría de ${s.name}`}
+                    value={s.category}
+                    onChange={(e) => setCat(s, e.target.value as Category)}
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </td>
+                {events?.map((e) => (
+                  <td key={e.id} className="no-print center">
+                    {s.entries.some((x) => x.eventId === e.id) && <Icon name="check" label="Inscrito/a" />}
+                  </td>
+                ))}
+                <td className="no-print nowrap">
+                  <button className="small" aria-label={`Editar ${s.name}`} onClick={() => setEditing(s)}>
+                    Editar
+                  </button>{' '}
+                  <button
+                    className="small danger"
+                    aria-label={`Eliminar ${s.name}`}
+                    onClick={() => remove(s)}
+                  >
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

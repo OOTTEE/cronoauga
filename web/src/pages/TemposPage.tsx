@@ -9,6 +9,7 @@ import {
 } from '@auga/shared';
 import { api, useApi } from '../api.ts';
 import type { Heat, TimingLane } from '../types.ts';
+import { Icon } from '../components/Icon.tsx';
 
 interface Draft {
   readings: string[];
@@ -109,7 +110,12 @@ export default function TemposPage() {
                     className={`heat-link ${h.id === heatId ? 'active' : ''}`}
                     onClick={() => setHeatId(h.id)}
                   >
-                    {heatComplete(h) ? '✅' : '⬜'}{' '}
+                    <span
+                      className={`heat-done${heatComplete(h) ? ' on' : ''}`}
+                      aria-label={heatComplete(h) ? 'Completa' : 'Pendente'}
+                    >
+                      {heatComplete(h) && <Icon name="check" />}
+                    </span>{' '}
                     {h.title.replace(` - ${ev.name}`, '').replace(` ${ev.name}`, '')}
                   </button>
                 ))}
@@ -131,77 +137,84 @@ export default function TemposPage() {
               </b>
               .
             </p>
-            <table className="timing">
-              <thead>
-                <tr>
-                  <th>Estaxe</th>
-                  <th>Nome</th>
-                  {Array.from({ length: timers }, (_, i) => (
-                    <th key={i}>Crono {i + 1}</th>
-                  ))}
-                  <th>Manual</th>
-                  <th>Final</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {detail.data.lanes.map((l) => {
-                  const d = drafts[l.entryId];
-                  if (!d) return null;
-                  return (
-                    <tr key={l.entryId} className={d.status !== 'OK' ? 'dimmed' : ''}>
-                      <td className="center">{l.lane}</td>
-                      <td>{l.name}</td>
-                      {d.readings.map((r, i) => (
-                        <td key={i}>
+            <div className="table-wrap">
+              <table className="timing">
+                <thead>
+                  <tr>
+                    <th>Estaxe</th>
+                    <th>Nome</th>
+                    {Array.from({ length: timers }, (_, i) => (
+                      <th key={i}>Crono {i + 1}</th>
+                    ))}
+                    <th>Manual</th>
+                    <th>Final</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.data.lanes.map((l) => {
+                    const d = drafts[l.entryId];
+                    if (!d) return null;
+                    return (
+                      <tr key={l.entryId} className={d.status !== 'OK' ? 'dimmed' : ''}>
+                        <td className="center">{l.lane}</td>
+                        <td>{l.name}</td>
+                        {d.readings.map((r, i) => (
+                          <td key={i}>
+                            <input
+                              className="time"
+                              aria-label={`Estaxe ${l.lane} crono ${i + 1}`}
+                              value={r}
+                              onChange={(e) =>
+                                update(l.entryId, {
+                                  readings: d.readings.map((x, j) => (j === i ? e.target.value : x)),
+                                })
+                              }
+                              onBlur={() => save(l.entryId)}
+                              onKeyDown={onKey}
+                            />
+                          </td>
+                        ))}
+                        <td>
                           <input
-                            className="time"
-                            aria-label={`Estaxe ${l.lane} crono ${i + 1}`}
-                            value={r}
-                            onChange={(e) =>
-                              update(l.entryId, {
-                                readings: d.readings.map((x, j) => (j === i ? e.target.value : x)),
-                              })
-                            }
+                            className="time manual"
+                            aria-label={`Estaxe ${l.lane} manual`}
+                            value={d.manual}
+                            onChange={(e) => update(l.entryId, { manual: e.target.value })}
                             onBlur={() => save(l.entryId)}
                             onKeyDown={onKey}
                           />
                         </td>
-                      ))}
-                      <td>
-                        <input
-                          className="time manual"
-                          aria-label={`Estaxe ${l.lane} manual`}
-                          value={d.manual}
-                          onChange={(e) => update(l.entryId, { manual: e.target.value })}
-                          onBlur={() => save(l.entryId)}
-                          onKeyDown={onKey}
-                        />
-                      </td>
-                      <td className="final" data-testid={`final-${l.lane}`}>
-                        {preview(d)}
-                      </td>
-                      <td className="nowrap">
-                        <button
-                          className={`small ${d.status === 'DNS' ? 'active' : ''}`}
-                          onClick={() => setStatus(l.entryId, 'DNS')}
-                        >
-                          DNS
-                        </button>
-                        <button
-                          className={`small ${d.status === 'DSQ' ? 'active' : ''}`}
-                          onClick={() => setStatus(l.entryId, 'DSQ')}
-                        >
-                          DSQ
-                        </button>
-                        {saved[l.entryId] === 'ok' && <span className="ok"> ✔</span>}
-                        {saved[l.entryId] === 'error' && <span className="error"> formato?</span>}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        <td className="final" data-testid={`final-${l.lane}`}>
+                          {preview(d)}
+                        </td>
+                        <td className="nowrap">
+                          <button
+                            className={`small ${d.status === 'DNS' ? 'active' : ''}`}
+                            onClick={() => setStatus(l.entryId, 'DNS')}
+                          >
+                            DNS
+                          </button>
+                          <button
+                            className={`small ${d.status === 'DSQ' ? 'active' : ''}`}
+                            onClick={() => setStatus(l.entryId, 'DSQ')}
+                          >
+                            DSQ
+                          </button>
+                          {saved[l.entryId] === 'ok' && (
+                            <span className="ok" aria-label="Gardado">
+                              {' '}
+                              <Icon name="check" />
+                            </span>
+                          )}
+                          {saved[l.entryId] === 'error' && <span className="error"> formato?</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

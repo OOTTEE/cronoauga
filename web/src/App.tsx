@@ -14,16 +14,19 @@ import AxustesPage from './pages/AxustesPage.tsx';
 import CronoSelectPage from './pages/CronoSelectPage.tsx';
 import CronoPage from './pages/CronoPage.tsx';
 import CronoQrPage from './pages/CronoQrPage.tsx';
+import { BrandMark } from './components/BrandMark.tsx';
+import { Icon } from './components/Icon.tsx';
 
+// [ruta, número do paso (ou ''), etiqueta]
 const LINKS = [
-  ['/', '1. Importar'],
-  ['/inscritos', '2. Inscritos'],
-  ['/series', '3. Series'],
-  ['/octavillas', '4. Octavillas'],
-  ['/tempos', '5. Tempos'],
-  ['/validacion', 'Toma de tempos'],
-  ['/resultados', '6. Resultados'],
-  ['/axustes', 'Axustes'],
+  ['/', '1.', 'Importar'],
+  ['/inscritos', '2.', 'Inscritos'],
+  ['/series', '3.', 'Series'],
+  ['/octavillas', '4.', 'Octavillas'],
+  ['/tempos', '5.', 'Tempos'],
+  ['/validacion', '', 'Toma de tempos'],
+  ['/resultados', '6.', 'Resultados'],
+  ['/axustes', '', 'Axustes'],
 ] as const;
 
 type Auth = { enabled: boolean; user: string | null };
@@ -32,6 +35,8 @@ export default function App() {
   const { pathname } = useLocation();
   const isCrono = pathname === '/crono' || pathname.startsWith('/crono/');
   const [auth, setAuth] = useState<Auth | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [pathname]);
   const check = useCallback(() => {
     api<Auth>('/api/auth/me').then(setAuth, () => setAuth({ enabled: true, user: null }));
   }, []);
@@ -59,23 +64,51 @@ export default function App() {
   if (!auth) return null;
   if (auth.enabled && !auth.user) return <LoginPage onLogin={check} />;
   if (pathname === '/exposicion') return <ExposicionPage />;
+  const current = LINKS.find(([to]) => to === pathname);
   return (
-    <>
-      <nav className="no-print">
-        <strong>🏊 Cronoauga</strong>
-        {LINKS.map(([to, label]) => (
-          <NavLink key={to} to={to} end>
-            {label}
-          </NavLink>
-        ))}
-        <a href="/exposicion" target="_blank" rel="noreferrer">
-          Exposición ↗
-        </a>
-        {auth.enabled && (
-          <button className="small logout" onClick={logout}>
-            Saír
-          </button>
-        )}
+    <div className="app">
+      <header className="topbar no-print">
+        <button
+          type="button"
+          className="menu-btn"
+          aria-label="Menú"
+          aria-expanded={menuOpen}
+          aria-controls="mainnav"
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          <Icon name={menuOpen ? 'close' : 'menu'} />
+        </button>
+        <span className="topbar-brand">Cronoauga</span>
+        {current && <span className="topbar-page">{current[2]}</span>}
+      </header>
+      {menuOpen && <div className="nav-backdrop no-print" onClick={() => setMenuOpen(false)} />}
+      <nav id="mainnav" className={`sidenav no-print${menuOpen ? ' open' : ''}`}>
+        <div className="brand">
+          <BrandMark />
+          <span>
+            <strong>Cronoauga</strong>
+            <small>Festival Campus Auga</small>
+          </span>
+        </div>
+        <div className="nav-links">
+          {LINKS.map(([to, step, label]) => (
+            <NavLink key={to} to={to} end className={step ? 'nav-step' : 'nav-tool'}>
+              {step && <span className="step">{step}</span>}
+              {step ? ' ' : ''}
+              {label}
+            </NavLink>
+          ))}
+        </div>
+        <div className="nav-foot">
+          <a href="/exposicion" target="_blank" rel="noreferrer">
+            <Icon name="external" /> Exposición
+          </a>
+          {auth.enabled && (
+            <button className="logout ghost" onClick={logout}>
+              <Icon name="logout" /> Saír
+            </button>
+          )}
+        </div>
       </nav>
       <main>
         <Routes>
@@ -90,6 +123,6 @@ export default function App() {
           <Route path="/qr-cronometradores" element={<CronoQrPage />} />
         </Routes>
       </main>
-    </>
+    </div>
   );
 }

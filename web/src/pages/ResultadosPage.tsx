@@ -11,44 +11,49 @@ import {
 import { useApi } from '../api.ts';
 import { allBoards, board, TOTAL, type Board } from '../boards.ts';
 import { PrintButton } from '../components/PrintButton.tsx';
+import { Icon } from '../components/Icon.tsx';
 
 export function BoardTable({ b, className = '' }: { b: Board; className?: string }) {
   return (
-    <table className={`results ${className}`}>
-      <thead>
-        <tr>
-          <th colSpan={3}>{b.title}</th>
-        </tr>
-        <tr>
-          <th>Orde</th>
-          <th>Nome do/a nadador/a</th>
-          <th>Marca</th>
-        </tr>
-      </thead>
-      <tbody>
-        {b.rows.map((r) => (
-          <tr key={r.swimmerId}>
-            <td className="center">{r.position ?? (r.outOfCompetition && r.status === 'OK' ? 'FC' : '')}</td>
-            <td>{r.name}</td>
-            <td className="center">
-              {r.status !== 'OK' ? r.status : b.total ? formatTotal(r.timeCs!) : formatTime(r.timeCs)}
-              {r.photoFilename && (
-                <a
-                  href={`/api/secretary/crono/photos/${r.photoFilename}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="no-print photo-evidence-link"
-                  title="Ver foto de evidencia"
-                >
-                  {' '}
-                  📷
-                </a>
-              )}
-            </td>
+    <div className="table-wrap">
+      <table className={`results ${className}`}>
+        <thead>
+          <tr>
+            <th colSpan={3}>{b.title}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+          <tr>
+            <th>Orde</th>
+            <th>Nome do/a nadador/a</th>
+            <th>Marca</th>
+          </tr>
+        </thead>
+        <tbody>
+          {b.rows.map((r) => (
+            <tr key={r.swimmerId}>
+              <td className="center">
+                {r.position ?? (r.outOfCompetition && r.status === 'OK' ? 'FC' : '')}
+              </td>
+              <td>{r.name}</td>
+              <td className="center">
+                {r.status !== 'OK' ? r.status : b.total ? formatTotal(r.timeCs!) : formatTime(r.timeCs)}
+                {r.photoFilename && (
+                  <a
+                    href={`/api/secretary/crono/photos/${r.photoFilename}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="no-print photo-evidence-link"
+                    title="Ver foto de evidencia"
+                  >
+                    {' '}
+                    <Icon name="photo" label="Foto" />
+                  </a>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -94,7 +99,7 @@ export default function ResultadosPage() {
         </label>
         <PrintButton />
         <a className="button" href="/api/export/results.xlsx">
-          ⬇ Exportar XLSX
+          <Icon name="download" /> Exportar XLSX
         </a>
       </div>
       <p className="hint no-print">
